@@ -843,3 +843,5 @@ html.reduce-motion::view-transition-group(*), html.reduce-motion::view-transitio
 .appwrap.is-max .appframe { flex: 1 1 auto; height: auto; min-height: 0; border: 0; }
 .appwrap.is-max .appwrap__tools { display: none; }
 html.appmax-lock, html.appmax-lock body { overflow: hidden; }
+/* Keep the CRT scanlines and vignette off the embedded app (the overlay sits at z-index 2500). */
+.appwrap { position: relative; z-index: 2600; }
