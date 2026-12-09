@@ -350,5 +350,31 @@
     });
   }
 
+  // ---------------------------------------------------------------- embedded app: maximize / close
+  // [data-appwrap] holds an iframe app plus a MAXIMIZE button. Maximized, it fills the screen with an X in
+  // the top right. Close with the X, the Esc key, or the phone/browser back button.
+  $$('[data-appwrap]').forEach((wrap) => {
+    let isMax = false, pushed = false;
+    const frame = $('iframe', wrap);
+    const open = () => {
+      if (isMax) return;
+      isMax = true; wrap.classList.add('is-max'); root.classList.add('appmax-lock');
+      try { history.pushState({ appmax: 1 }, '', location.href); pushed = true; } catch { pushed = false; }
+      try { frame.focus(); } catch { /* ignore */ }
+    };
+    const shut = () => {
+      if (!isMax) return;
+      isMax = false; wrap.classList.remove('is-max'); root.classList.remove('appmax-lock');
+      pushed = false;
+    };
+    $('[data-appmax]', wrap)?.addEventListener('click', open);
+    $('[data-appclose]', wrap)?.addEventListener('click', () => { if (pushed) history.back(); else shut(); });
+    addEventListener('popstate', shut);
+    const onKey = (e) => { if (e.key === 'Escape' && isMax) { if (pushed) history.back(); else shut(); } };
+    d.addEventListener('keydown', onKey);
+    const hook = () => { try { frame.contentDocument.addEventListener('keydown', onKey); } catch { /* ignore */ } };
+    frame.addEventListener('load', hook); hook();
+  });
+
   applyPrefs();
 })();

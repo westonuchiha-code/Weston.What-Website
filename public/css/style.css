@@ -833,3 +833,13 @@ html.reduce-motion::view-transition-group(*), html.reduce-motion::view-transitio
 .w-welcome .win__body:has(.appframe) { padding: 0; }
 .w-welcome .prose:has(.appframe) { max-width: none; }
 @media (max-width: 700px) { .w-welcome:has(.appframe) { width: 100%; max-width: none; } }
+.appwrap__bar { display: none; }
+.appwrap__tools { margin: 8px 0 0; text-align: right; }
+.appwrap.is-max { position: fixed; inset: 0; z-index: 9999; background: #05050f; display: flex; flex-direction: column; }
+.appwrap.is-max .appwrap__bar { display: flex; align-items: center; justify-content: space-between; flex: none; height: 48px; padding: 0 8px 0 14px; padding-top: env(safe-area-inset-top); border-bottom: 2px solid var(--line, #39ff88); }
+.appwrap__name { color: var(--line, #39ff88); letter-spacing: .12em; font-size: 14px; }
+.appwrap__x { width: 44px; height: 40px; font-size: 22px; line-height: 1; cursor: pointer; color: #fff; background: #ff3cc8; border: 2px solid #fff; }
+.appwrap__x:hover, .appwrap__x:focus-visible { background: #fff; color: #ff3cc8; }
+.appwrap.is-max .appframe { flex: 1 1 auto; height: auto; min-height: 0; border: 0; }
+.appwrap.is-max .appwrap__tools { display: none; }
+html.appmax-lock, html.appmax-lock body { overflow: hidden; }
