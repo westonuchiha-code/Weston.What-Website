@@ -829,3 +829,7 @@ html.reduce-motion::view-transition-group(*), html.reduce-motion::view-transitio
 .appicon img { image-rendering: pixelated; display: block; }
 .appicon:hover, .appicon:focus-visible { box-shadow: 0 0 18px rgba(57,255,136,.9); transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .apphint__arrow { animation: none; } }
+.appframe { display: block; width: 100%; height: min(78vh, 680px); min-height: 460px; border: 2px solid var(--line, #39ff88); background: #f9f8f5; touch-action: none; }
+.w-welcome .win__body:has(.appframe) { padding: 0; }
+.w-welcome .prose:has(.appframe) { max-width: none; }
+@media (max-width: 700px) { .w-welcome:has(.appframe) { width: 100%; max-width: none; } }

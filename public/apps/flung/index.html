@@ -1,0 +1,1866 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flung — Kinetic Paint</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{font:16px Arial,sans-serif;color:#1c1c1c;--accent:#ff562e}
+body{margin:0;overflow:hidden;background:#f9f8f5;user-select:none;-webkit-user-select:none}
+#art{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;color:inherit;font:600 14px Arial;cursor:pointer;min-height:44px;padding:0 12px;border-radius:40px;touch-action:manipulation}
+button:disabled{opacity:.28;cursor:default}button:active{transform:scale(.94)}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+header,.row,strong,.pill,nav,footer,.choices{display:flex;align-items:center}
+header,footer{position:fixed;pointer-events:none}
+header{left:3%;right:3%;top:max(24px,env(safe-area-inset-top));justify-content:space-between}
+header>.row,footer>*{pointer-events:auto}
+strong{font:bold italic 38px Arial;letter-spacing:-2.8px;gap:4px}
+#logo{width:47px;height:47px}
+.row{gap:12px}
+.pill,#panel,#guide,dialog{background:#fff;border:1px solid #0001;box-shadow:0 3px 12px #2417030c,0 1px 3px #24170308;border-radius:60px}
+.pill{padding:2px 5px}
+i{height:22px;width:1px;background:#0002;margin:0 3px}
+#save,#erase{background:#202020;color:white;padding:0 21px;min-height:49px}
+footer{bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;gap:12px}
+nav{gap:3px;padding:7px;background:#222224;color:#fff;border-radius:29px;box-shadow:0 6px 22px #0002}
+nav button{flex-direction:column;gap:5px;width:74px;height:64px;border-radius:22px;font-size:13px}
+nav svg{width:24px;height:24px}nav i{background:#fff3;height:34px;margin:0 6px}
+nav .current,#play,.choices .current{background:var(--accent);color:white}
+#spin.running{color:#ffa07e}
+#colors{padding:5px 9px;gap:0}
+#colors button,#custom{position:relative;width:43px;height:44px;padding:0;display:grid;place-items:center}
+#colors button:before,#custom:before{content:'';width:31px;height:31px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #0001}
+#colors .chosen:before{outline:2px solid #202020;outline-offset:3px}
+#custom:before{background:conic-gradient(#ef5775,#ffce49,#6ad987,#41c6eb,#7759fb,#ef5775)}
+#custom:after{content:'+';background:white;font:bold 18px/21px Arial;text-align:center;width:21px;height:21px;border-radius:100%;position:absolute;pointer-events:none}
+#picker{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#guide{position:fixed;bottom:26px;right:3%;min-height:40px;width:40px;font-size:19px}
+#panel,dialog{border-radius:24px;padding:16px 22px 22px;width:min(360px,94vw);max-height:calc(100dvh - 236px);overflow:auto;box-shadow:0 8px 40px #0002}
+#panel .row{justify-content:space-between;font-size:19px;margin-bottom:8px}
+#panel label{display:block;margin:12px 0 6px;font-size:14px;font-weight:600}
+output{float:right;color:#696969}
+input[type=range]{width:100%;margin:3px 0;height:26px;accent-color:#ed5028}
+.choices{gap:5px}.choices button{background:#eeefef;flex:1;padding:0 7px;white-space:nowrap}
+p{font-size:15px;line-height:1.4;margin:12px 0 0}dialog p{margin-bottom:18px}dialog::backdrop{background:#0003}
+#toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#222;color:white;padding:10px 16px;border-radius:24px;pointer-events:none;font-size:14px;text-align:center}#toast:empty{display:none}
+@media(max-width:650px){
+header{top:max(14px,env(safe-area-inset-top))}strong{font-size:29px;letter-spacing:-2px}#logo{width:33px;height:36px}
+.row{gap:6px}header button,#save{padding:0;width:40px}#save{width:47px;min-height:47px}#save span{display:none}
+nav button{width:14.5vw;height:57px;font-size:12px;padding:0}nav{gap:0;border-radius:25px}nav i{margin:0 4px}
+#colors button,#custom{width:10vw}#colors button:before,#custom:before{width:min(7vw,30px);height:min(7vw,30px)}
+footer{bottom:max(12px,env(safe-area-inset-bottom));gap:8px}
+#guide{right:4%;top:max(73px,calc(env(safe-area-inset-top) + 52px));bottom:auto;min-height:34px;width:34px}
+}
+@media(max-height:520px){header{top:6px}footer{bottom:5px;gap:4px}nav button{height:48px}#panel{max-height:55dvh}#guide{bottom:8px;top:auto}}
+
+#materialBar{position:fixed;top:max(86px,calc(env(safe-area-inset-top) + 58px));left:3%;display:flex;gap:6px}
+#material,#special{box-shadow:0 1px 6px #2112;background:white;border:1px solid #0001;min-height:44px;font-size:15px}
+#material:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 3px 0 3px}
+#special,.done{color:white;background:#232325}
+#panel{max-height:calc(100dvh - 205px);overscroll-behavior:contain}
+#panel label{font-size:16px}#panel button{font-size:15px}
+#panel .row{position:sticky;top:-16px;background:white;z-index:1}
+#settings select{font:inherit;padding:7px;border:1px solid #ccc;border-radius:10px;background:white;color:inherit;margin-bottom:10px}
+.recipes{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.recipes button{padding:12px 6px;display:flex;align-items:flex-start;flex-direction:column;border-radius:14px;background:#f2f2f2;gap:4px;text-align:left;border:2px solid transparent}
+.recipes .current{background:#fff0e9;border-color:#e84b22}
+.recipes small{font-size:13px;font-weight:400;line-height:1.25}
+.done{width:100%;margin-top:14px}
+#spin.running{background:#fff;color:#181818}
+#toast{top:32%;width:max-content;max-width:85vw;line-height:1.35}
+[hidden]{display:none!important}
+@media(max-width:650px){#materialBar{top:max(69px,calc(env(safe-area-inset-top) + 51px))}#material,#special{min-height:40px;font-size:14px;padding:0 10px}nav button{font-size:13px}}
+@media(max-height:520px){#panel{max-height:calc(100dvh - 125px)}#materialBar{top:58px}}
+
+#pair{display:block;width:27px;height:27px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+#cupChoice{margin:10px 0}
+#mix p{font-size:14px;margin:7px 0}
+#materialBar{max-width:calc(100% - 64px);flex-wrap:wrap}
+#settings .choices{flex-wrap:wrap}
+#settings .choices button{white-space:normal}
+#motion.active{background:#222;color:white}
+@media(max-width:420px){#panel{padding:12px 14px 16px}#panel .row{top:-12px}.recipes button{padding:8px}#panel label{margin:9px 0 4px}#panel button{min-height:44px}}
+
+header strong{transition:color .28s ease .13s}
+header strong.raised{color:white}
+
+#viewMode{background:white;color:#202123;box-shadow:0 1px 6px #2112;border:1px solid #0001}
+#viewMode[aria-pressed=true]{background:#ff562e;color:white}
+#viewControls{display:flex;width:min(94vw,440px);gap:20px;padding:11px 18px 4px;background:#fff;border-radius:22px;box-shadow:0 3px 14px #0002}
+#viewControls label{flex:1;min-width:0;font-weight:bold;font-size:14px}
+#viewControls input{display:block;width:100%;height:34px;accent-color:#ef4d29;margin:0}
+#panel:not([hidden])+#viewControls{display:none}
+header,footer>nav,#materialBar,#guide,#toast{transition:opacity .26s ease}
+body.painting :is(header,footer>nav,#materialBar,#guide,#toast){opacity:0;visibility:hidden;transition:opacity .24s,visibility 0s .24s}
+body.painting :is(header,footer>nav,#materialBar,#guide,#toast),body.painting :is(header,footer>nav,#materialBar) *{pointer-events:none!important}
+@media(max-height:520px){#viewControls{position:fixed;left:8px;top:110px;width:145px;flex-direction:column;gap:0;padding:6px 10px}footer:has(#viewControls:not([hidden])){transform:none;left:0;right:0}}
+
+body.painting footer{bottom:max(2px,env(safe-area-inset-bottom));pointer-events:none}
+body.painting footer>nav{position:absolute;bottom:0}
+body.painting #colors.cpBar{padding:0;border:0;background:transparent;box-shadow:none;pointer-events:none}
+body.painting #colors.cpBar .cpOpen{display:none}
+body.painting #colors.cpBar button[data-color]{width:44px;height:44px;min-height:44px;pointer-events:auto}
+body.painting #colors.cpBar button[data-color]:before{width:21px;height:21px;opacity:.43;box-shadow:0 0 0 1px #fff9,inset 0 0 0 1px #0004}
+body.painting #colors.cpBar button[aria-pressed=true]:before{opacity:.75;outline:1.5px solid #202020;outline-offset:2px;box-shadow:0 0 0 4px #fffb}
+body.painting #colors.cpBar button:active:before{opacity:1;transform:scale(1.16)}
+</style>
+<style>#paintPicker,#paintPicker *,.cpBar,.cpBar *{box-sizing:border-box}
+#paintPicker{color:#202123;background:#fff;width:min(412px,96vw);max-width:96vw;max-height:94dvh;border:0;border-radius:24px;padding:0 16px 20px;font:16px system-ui;box-shadow:0 15px 65px #15151530;overscroll-behavior:contain;overflow:auto}
+#paintPicker::backdrop{background:#15171d66}
+#paintPicker [hidden]{display:none}
+#paintPicker button,.cpBar button{display:flex;align-items:center;justify-content:center;min-height:46px;font:600 16px system-ui;color:#202123;background:none;border:0;border-radius:24px;padding:0 10px}
+#paintPicker .cpTop{display:flex;align-items:center;gap:6px;position:sticky;top:0;background:white;z-index:2;padding:16px 0 12px}
+#paintPicker .cpUse{background:#202123;color:white;padding:0 16px}
+#paintPicker .cpUse:disabled{opacity:.4}
+.cpRead{display:flex;flex:1;min-width:0;flex-direction:column}
+.cpRead b{font-size:14px;line-height:1.25}
+#paintPicker .cpRead input{width:100%;min-width:0;font:16px monospace;margin:0;padding:3px 0;border:0;background:transparent;color:#42434a}
+#paintPicker .cpRead input[aria-invalid=true]{outline:2px solid #c12628}
+.cpSample{width:46px;height:50px;border-radius:14px;box-shadow:inset 0 0 0 1px #0002}
+.cpTabs{display:flex;border-radius:30px;background:#f1f1ef;padding:4px;margin-bottom:12px}
+#paintPicker .cpTabs button{flex:1;min-height:42px}
+#paintPicker .cpTabs [aria-pressed=true]{background:#fff;box-shadow:0 1px 5px #0002}
+#paintPicker select{float:none;display:block;width:100%;font:600 16px system-ui;color:#202123;background:#fff;border:1px solid #aaa;border-radius:13px;padding:0 12px;height:48px;margin:0 0 12px}
+.cpGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.cpHistory{margin-top:14px}
+.cpHistory b{display:block;margin-bottom:6px;font-size:15px}
+#paintPicker .cpGrid button,#colors.cpBar button[data-color],section.cpBar button[data-color]{min-width:0;position:relative;width:100%;height:48px;padding:0}
+#paintPicker .cpGrid button:before,#colors.cpBar button[data-color]:before,section.cpBar button[data-color]:before{content:'';background:var(--c);display:block;width:clamp(30px,8.6vw,37px);height:clamp(30px,8.6vw,37px);flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+#paintPicker .cpGrid button[aria-pressed=true]:before,#colors.cpBar button[aria-pressed=true]:before,section.cpBar button[aria-pressed=true]:before{outline:2px solid #222;outline-offset:2px}
+#colors.cpBar,section.cpBar{display:flex;justify-content:center;align-items:center;gap:0;max-width:96vw;flex-wrap:nowrap}
+#colors.cpBar button[data-color],section.cpBar button[data-color]{width:clamp(41px,12vw,48px);flex-shrink:1}
+#colors.cpBar button.cpOpen,section.cpBar button.cpOpen{display:flex;width:auto;padding:0 8px;gap:7px;flex-shrink:0;align-items:center}
+#colors.cpBar button.cpOpen:before,section.cpBar button.cpOpen:before{content:'';width:26px;height:26px;border-radius:100%;background:radial-gradient(circle,#fff 0%,transparent 70%),conic-gradient(red,#ff0,lime,cyan,blue,magenta,red)}
+#paintPicker .cpDisk{width:min(94%,310px,43dvh);margin:16px auto 10px;position:relative;aspect-ratio:1}
+#paintPicker canvas{position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:50%;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px #0001}
+.cpMarker{pointer-events:none;position:absolute;transform:translate(-50%,-50%);width:25px;height:25px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 2px #161616,0 2px 5px #0003}
+#paintPicker label{display:block;font:600 16px system-ui;margin:12px 0 0}
+#paintPicker output{float:right;font-weight:400}
+#paintPicker input[type=range]{appearance:none;-webkit-appearance:none;display:block;cursor:pointer;width:100%;height:22px;border-radius:14px;margin:14px 0 10px;box-shadow:inset 0 0 0 1px #0002;touch-action:none}
+#paintPicker input[aria-label=Hue]{background:linear-gradient(to right,red,#ff0,lime,cyan,blue,magenta,red)}
+#paintPicker input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:30px;border-radius:100%;border:4px solid #fff;background:transparent;box-shadow:0 0 0 2px #222}
+#paintPicker input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:100%;border:4px solid #fff;background:transparent;box-shadow:0 0 0 2px #222}
+#paintPicker summary{font-weight:600;cursor:pointer;padding:12px 0}
+@media(max-width:380px){#paintPicker{padding:0 10px 12px}#paintPicker .cpTop{gap:4px}#paintPicker .cpSample{width:34px;height:44px}#paintPicker .cpUse,#paintPicker .cpCancel{padding:0 7px;font-size:15px}.cpGrid{gap:1px}}
+@media(max-height:500px) and (orientation:landscape){#paintPicker{width:min(94vw,650px)}#paintPicker .cpWheel{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:15px}#paintPicker .cpDisk{grid-row:1/3;width:min(90%,49dvh)}#paintPicker .cpTop{padding:7px 0}.cpGrid{grid-template-columns:repeat(9,1fr)}section.cpBar{flex-wrap:wrap}}
+
+#colors.cpBar button[data-color]{display:flex;align-items:center;justify-content:center}
+</style></head><body>
+<canvas id="art" aria-label="Painting surface" tabindex="0"></canvas>
+<header><strong><canvas id="logo" width="100" height="100"></canvas>Flung</strong>
+<div class="row"><div class="pill"><button id="undo" aria-label="Undo" data-icon="undo"></button><button id="redo" aria-label="Redo" data-icon="redo"></button><i></i><button id="clear" aria-label="Clear canvas" data-icon="trash"></button></div><button id="save" aria-label="Export PNG" data-icon="save"><span>Export</span></button></div></header>
+<div id="materialBar"><button id="material">Quick ink</button><button id="viewMode">3D view</button><button id="special" hidden></button></div>
+<footer>
+<section id="panel" hidden><div class="row"><b id="title">Studio</b><button id="close" aria-label="Close" data-icon="close"></button></div>
+<div id="mix" hidden>
+<div class="recipes">
+<button data-medium="Ink">Quick ink<small>Sharp splatters, fast drying</small></button>
+<button data-medium="Wash">Water wash<small>Runs and leaves a stain</small></button>
+<button data-medium="Fluid">Fluid paint<small>Pools and drips</small></button>
+<button data-medium="Thick">Thick paint<small>Slow, raised folds</small></button>
+</div>
+<label>Water <output></output><input id="water" type="range" min="0" max="100" value="3"></label>
+<p id="inkNote">Ink sets on contact. Raise water above 25% to let it run.</p><div id="wetOptions"><label>When colors meet</label>
+<div class="choices"><button data-effect="Blend">Blend</button><button data-effect="Cells">Cells</button><button data-effect="Bloom">Bloom</button></div>
+<p id="explain">Wet colors mix. On a wall, deeper pools run farther.</p>
+<div class="choices" id="cupChoice"><button data-tool="Cup"><span id="pair"></span>Two-color pour</button></div>
+</div><button class="done" id="mixDone">Paint</button></div>
+<div id="settings">
+<div class="choices"><button data-tool="Push">Push wet paint</button><button data-tool="Swing">Swing pour</button></div>
+<label>Canvas position</label>
+<div class="choices"><button data-surface="Floor">Floor</button><button data-surface="Wall">Wall</button></div>
+<label>Gravity <output></output><input id="gravity" type="range" min="0" max="2" step=".05" value="1"></label>
+<label><span id="distName">Drop height</span> <output></output><input id="distance" type="range" min="5" max="90" value="25"></label>
+<label>Paint size <output></output><input id="size" type="range" min="20" max="220" value="100"></label>
+<label>Spin speed <output></output><input id="rpm" type="range" min="5" max="140" value="45"></label>
+<div class="choices"><button id="reverse">Reverse spin</button><button id="nudge">Nudge</button></div>
+<label>Drying time <select id="dry"><option value="1">Normal</option><option value="0.25">4× longer</option><option value="0">Keep wet</option></select></label>
+<div class="choices"><button id="cure">Dry now</button><button id="motion">Use motion</button><button id="zero" hidden>Set level</button></div>
+</div>
+<div id="help" hidden><p><b>Fling</b> · Hold for a larger splash. Flick sharply for a spray, or arc your finger for a curved trail.</p><p><b>Drip</b> · Swipe for separate drops. Hold for a puddle.</p><p><b>Jet</b> · Sweep a continuous ribbon.</p><p><b>Mist</b> · Hold to spray.</p><p><b>Spin</b> · Tap to zoom out and spin the canvas. Throw paint as it turns. Tap Stop to return.</p><p>Choose a paint at the top left. Try Water wash on a Wall for drips. Studio also has Push and Swing pour. Tap once to start a looping pour. For a layered pour, choose two colors in sequence, open Paint &amp; water and choose Two-color pour. Tap the canvas.</p></div>
+</section>
+<div id="viewControls" hidden>
+<label>View angle <output></output><input id="pitch" type="range" min="0" max="65" value="32"></label>
+<label><span id="liftLabel">Height</span> <output></output><input id="lift" type="range" min="5" max="90" value="25"></label>
+</div>
+<div id="colors" class="pill"></div>
+<nav><button data-tool="Fling" data-icon="fling">Fling</button><button data-tool="Drip" data-icon="drop">Drip</button><button data-tool="Jet" data-icon="jet">Jet</button><button data-tool="Mist" data-icon="mist">Mist</button><i></i><button id="spin" data-icon="spin"><span id="spinText">Spin</span></button><button id="studio" data-icon="studio">Studio</button></nav>
+</footer>
+<button id="guide" aria-label="How to paint">?</button><div id="toast" role="status"></div>
+<dialog><b>Clear the canvas?</b><p>You can undo this to bring your painting back.</p><div class="choices"><button id="cancel">Cancel</button><button id="erase">Clear canvas</button></div></dialog>
+<script>// Ink uses metres and seconds for impact ratios, artwork coordinates for marks.
+// The response curves are tuned for drawing rather than laboratory prediction.
+function inkImpact(d,unit,turn=0){
+ const diameter=.0036*Math.pow(d.r/(18*unit),.74)
+ const normal=d.normal
+ const density=1030,tension=.038,viscosity=.016-.009*d.recipe.water
+ const we=density*normal*normal*diameter/tension
+ const re=density*normal*diameter/viscosity
+ const oh=Math.sqrt(we)/re
+ const vx=d.vx+turn*d.offsetY,vy=d.vy+d.fall*d.duration-turn*d.offsetX
+ const ratio=Math.hypot(vx,vy)/(unit*360*normal)
+ const skew=Math.min(2.1,ratio)
+ const gain=d.dropEnergy||0
+ const drip=d.kind==="Drip"
+ const spray=Math.min(1.85,(drip?.16+1.42*gain:1+.36*gain)*Math.pow(we/800,.41)/(1+6*oh))
+ const spread=Math.min(1.95,.56+.17*Math.pow(Math.min(we,3200),.25)/(1+5*oh))
+ const radius=d.r*(drip?.75+.52*gain:1+.21*gain)*spread/Math.sqrt(1+skew*.62)
+ return {we,re,oh,skew,spray,radius,angle:Math.atan2(vy,vx)}
+}
+function inkRandom(seed){
+ let state=seed>>>0
+ return ()=>{
+  state=(Math.imul(1664525,state)+1013904223)>>>0
+  return state/4294967296
+ }
+}
+// A rough rim joins the roots of stretched filaments. Secondary beads follow
+// the filament direction and lose range to air drag as their diameter falls.
+function inkShape(d,unit,turn){
+ const {radius,spray,skew,angle}=inkImpact(d,unit,turn)
+ const random=inkRandom(d.inkSeed)
+ const signed=()=>2*random()-1
+ const tau=2*Math.PI
+ const phase=random()*tau
+ const impulse=d.snap||0
+ const breakup=spray*(.58+.74*random())*(1+.38*impulse)
+ const stretch=1+skew*(.69+.5*random())
+ const lobes=3+Math.floor(random()*6)
+ const points=[],fingers=[],beads=[]
+ const rough=.052+.071*breakup
+ const axis=skew>.025?angle:phase
+ const rim=t=>1+rough*(.88*Math.sin(lobes*t+phase)+.68*Math.cos(3*t-phase)+.28*Math.sin(15*t+phase))
+ const count=Math.min(240,Math.max(64,Math.floor(radius*4/unit)))
+ for(let i=0;i<count;i++){
+  const t=i*tau/count
+  const l=radius*(rim(t)+rough*.32*signed()+rough*.66*random()**7)
+  points.push([l*Math.cos(t)*stretch,l*Math.sin(t)])
+ }
+ const jets=Math.floor(5+Math.min(37,breakup*(7+random()*12)))
+ const fan=random()
+ for(let i=0;i<jets;i++){
+  const t=random()*tau+phase
+  const forward=Math.cos(t)
+  const drive=Math.max(.04,1+skew*.73*forward)
+  const a=Math.atan2(Math.sin(t),Math.cos(t)*stretch)
+  const u=Math.cos(a),v=Math.sin(a)
+  const edge=radius*rim(t)*Math.hypot(Math.cos(t)*stretch,Math.sin(t))
+  const root=edge*.76
+  const reach=radius*Math.sqrt(breakup*drive)*(.22+random()**2*(1.6+fan*2.7))
+  const length=reach*(.16+.84*random()**1.6)
+  const width=radius*(.025+random()**2*.19)*Math.min(1,drive)
+  const bend=signed()*.09*length+(d.curl||0)*.17*length
+  const tip=edge+length
+  if(drive>.14&&length>width){
+   fingers.push({a,root,tip,width,bend,neck:width*(.05+random()*.31)})
+  }
+  // The narrowest part pinches off, leaving aligned beads of unequal size.
+  if(reach-length>radius*.42&&drive>.12){
+   let along=length
+   const gap=.04+random()*.13
+   const baseSize=.026+.095*random()**2
+   for(let j=0;j<8&&along<reach;j++){
+    along+=radius*(gap+random()*.43)
+    const side=bend+signed()*along*.032
+    const r=radius*baseSize*(.28+random()**2*1.6)
+    beads.push({x:u*(edge+along)-v*side,y:v*(edge+along)+u*side,r,a,aspect:1+random()**2*.83})
+   }
+  }
+  const n=Math.floor((.45+random()*5.4)*breakup*drive)
+  for(let j=0;j<n;j++){
+   const size=radius*(.011+.137*random()**4)*(.5+.55*random())
+   const drag=size/(size+unit*.9)
+   const travel=radius*(.3+random()**2*(4+fan*8))*(.32+drag)*Math.sqrt(drive)
+   const distance=tip+travel*.8
+   const side=bend+signed()*(radius*.22+travel*.17)
+   beads.push({x:u*distance-v*side,y:v*distance+u*side,r:Math.max(.32*unit,size),a,aspect:1+random()**3*(.6+skew)})
+  }
+ }
+ return {axis,points,fingers,beads,radius}
+}
+function printInk(g,d,x,y,unit,turn){
+ const shape=inkShape(d,unit,turn)
+ g.save()
+ g.translate(x,y)
+ g.rotate(shape.axis)
+ g.fillStyle=d.c
+ g.beginPath()
+ const points=shape.points
+ const last=points[points.length-1]
+ g.moveTo((last[0]+points[0][0])/2,(last[1]+points[0][1])/2)
+ for(let i=0;i<points.length;i++){
+  const p=points[i],q=points[(i+1)%points.length]
+  g.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)
+ }
+ g.fill()
+ for(const {a,root,tip,width,bend,neck} of shape.fingers){
+  g.save()
+  g.rotate(a)
+  const mid=root+(tip-root)*.45
+  g.beginPath()
+  g.moveTo(root,-width*1.8)
+  g.bezierCurveTo(mid,-width*.2,mid,bend-neck,tip,bend-neck*.48)
+  g.lineTo(tip,bend+neck*.48)
+  g.bezierCurveTo(mid,bend+neck,mid,width*.2,root,width*1.8)
+  g.fill()
+  g.beginPath()
+  g.ellipse(tip,bend,neck*1.68,neck*1.22,0,0,Math.PI*2)
+  g.fill()
+  g.restore()
+ }
+ g.beginPath()
+ for(const b of shape.beads){
+  g.moveTo(b.x+b.r*b.aspect*Math.cos(b.a),b.y+b.r*b.aspect*Math.sin(b.a))
+  g.ellipse(b.x,b.y,b.r*b.aspect,b.r,b.a,0,Math.PI*2)
+ }
+ g.fill()
+ g.restore()
+}
+// Integrate linear drag on fragments stripped from a moving thread.
+// Smaller drops have a shorter velocity relaxation time.
+function inkFragments(d,unit){
+ const speed=Math.hypot(d.vx,d.vy)
+ if(speed<65*unit)return []
+ const random=inkRandom(d.inkSeed^0x7ced30)
+ const fragments=[]
+ const n=Math.min(30,Math.floor(speed/(60*unit)*(1.2+d.snap)))
+ const ux=d.vx/speed,uy=d.vy/speed
+ const length=Math.min(speed*.13,d.pathLength*.58)
+ for(let i=0;i<n;i++){
+  const f=(i+random())/n
+  const r=d.r*(.026+.21*random()**3)
+  const lag=f*length
+  const side=(random()-.5)*r*3+d.curl*lag*f*.4
+  const lateral=(random()-.5)*speed*(.1+.42*d.snap)
+  const vx=d.vx*(1-.56*f)-uy*lateral
+  const vy=d.vy*(1-.56*f)+ux*lateral
+  fragments.push({...d,kind:'Bead',x:d.x-lag*ux-side*uy,y:d.y-lag*uy+side*ux,
+   vx,vy,r,dragTime:.018+.19*r/(r+unit*3),duration:d.duration*(1+.35*random())})
+ }
+ return fragments
+}
+</script><script>// Local thin-film transport. Each cell stores depth and depth-weighted
+// pigments, viscosity class, remaining wetness and momentum, evaporation rate and colorant load.
+class PaintFilm {
+ constructor(width,height){
+  const res=Math.min(1,Math.sqrt(118000/(width*height)),490/Math.max(width,height))
+  this.cols=Math.max(16,Math.round(width*res))
+  this.rows=Math.max(16,Math.round(height*res))
+  this.count=this.cols*this.rows
+  this.state=new Float32Array(this.count*10)
+  this.next=new Float32Array(this.state.length)
+  this.base=new Uint8ClampedArray(this.count*4)
+  this.paper=new Float32Array(this.count)
+  for(let i=0;i<this.count;i++){
+   const x=i%this.cols,y=Math.floor(i/this.cols)
+   this.paper[i]=.93+.07*Math.sin(.53*x+.12*Math.sin(y*.3))+.06*Math.sin(x*17.13+y*23.7)
+  }
+  this.resize(width,height)
+  this.reset()
+ }
+ resize(width,height){
+  this.sx=this.cols/width
+  this.sy=this.rows/height
+ }
+ reset(){
+  this.state.fill(0)
+  this.base.fill(0)
+  this.active=false
+ }
+ snapshot(){return {state:this.state.slice(),base:this.base.slice()}}
+ restore(copy){
+  this.state.set(copy.state)
+  this.base.set(copy.base)
+  this.active=true
+ }
+ // Sweep a bounded region in canvas coordinates so finger size is independent of resolution.
+ patch(x,y,r,fn){
+  const x0=Math.max(0,Math.floor((x-r)*this.sx)),x1=Math.min(this.cols-1,Math.ceil((x+r)*this.sx))
+  const y0=Math.max(0,Math.floor((y-r)*this.sy)),y1=Math.min(this.rows-1,Math.ceil((y+r)*this.sy))
+  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
+   const dx=(i+.5)/this.sx-x,dy=(j+.5)/this.sy-y
+   const f=1-(dx*dx+dy*dy)/(r*r)
+   if(f>0)fn(10*(j*this.cols+i),dx,dy,f)
+  }
+ }
+ pour(x,y,r,color,recipe,amount,vx=0,vy=0){
+  const value=parseInt(color.slice(1),16)
+  const a=this.state
+  const radius=Math.max(r,1.55/Math.min(this.sx,this.sy))
+  const cells=recipe.effect==='Cells',bloom=recipe.effect==='Bloom'
+  if(bloom&&r>2){
+   // Radial surface flow is limited to the existing wet film. Uneven
+   // spreading around the contact line splits it into narrow lobes.
+   this.patch(x,y,radius*2.2,(i,dx,dy,f)=>{
+    if(a[i]<.035)return
+    const theta=Math.atan2(dy,dx)
+    const lobe=.58+.25*Math.sin(11*theta)+.17*Math.cos(19*theta)
+    const strength=Math.min(1,amount)*Math.sqrt(f)*lobe*a[i+5]*125/(radius+1)
+    a[i+6]+=dx*strength
+    a[i+7]+=dy*strength
+   })
+  }
+  this.patch(x,y,radius,(i,dx,dy,f)=>{
+   const absorption=.16+.14*recipe.water
+   let coverage=1
+   if(cells&&a[i]>.045&&a[i+9]>.01){
+    // Estimate how much lower color shows through the overlying pour.
+    // This cellular mask is an artistic approximation of film rupture.
+    const difference=(Math.abs(a[i+1]/a[i+9]-(value>>16))+Math.abs(a[i+2]/a[i+9]-((value>>8)&255))+Math.abs(a[i+3]/a[i+9]-(value&255)))/255
+    const u=(x+dx)/17,v=(y+dy)/17
+    const px=u+.15*Math.sin(v*4.1),py=v+.13*Math.cos(u*3.5)
+    const X=Math.floor(px),Y=Math.floor(py)
+    const cx=px-X-.5-.17*Math.sin(X*33+Y*19)
+    const cy=py-Y-.5-.17*Math.cos(X*17-Y*32)
+    const dist=Math.hypot(cx,cy)-(.16+.11*Math.cos(X*9+Y*11))
+    const contrast=Math.min(1,difference*1.8)*Math.min(1,a[i+5]*2)
+    coverage=1+contrast*(dist<0?-.97:dist<.085?1.15:0)
+   }
+   const pigment=amount*coverage*f*(2-f)*Math.min(1,r*r/(radius*radius))
+   const mass=pigment*(.8+1.3*recipe.water)
+   const load=pigment*(1-absorption)
+   this.stain(i/10,value>>16,(value>>8)&255,value&255,absorption*pigment)
+   
+   a[i]+=mass
+   a[i+1]+=load*(value>>16)
+   a[i+2]+=load*((value>>8)&255)
+   a[i+3]+=load*(value&255)
+   a[i+4]+=mass*recipe.body
+   a[i+5]+=mass
+   a[i+6]+=mass*vx
+   a[i+7]+=mass*vy
+   a[i+8]+=mass/recipe.seconds
+   a[i+9]+=load
+  })
+  this.active=true
+ }
+ push(x,y,dx,dy,speed,tap=false){
+  const a=this.state
+  let found=false
+  const radius=tap?35:31
+  const length=Math.hypot(dx,dy)
+  this.patch(x,y,radius,(i,u,v,f)=>{
+   const m=a[i]
+   if(m<.002)return
+   found=true
+   const wet=a[i+5]/m
+   const gain=wet*f*f/(.82+.19*a[i+4]/m)
+   if(tap){
+    a[i+6]+=u*gain*13*m
+    a[i+7]+=v*gain*13*m
+    return
+   }
+   // A finger entrains the center of the film and squeezes paint out to the sides.
+   const drag=1-Math.exp(-length*gain*.14)
+   const scale=Math.min(620,speed*1.23)/Math.max(.01,length)
+   const squeeze=Math.min(7,speed*.012)
+   a[i+6]+=drag*(m*(dx*scale+u*squeeze)-a[i+6])
+   a[i+7]+=drag*(m*(dy*scale+v*squeeze)-a[i+7])
+  })
+  return found
+ }
+ impulse(x,y){
+  const a=this.state
+  for(let i=0;i<this.count;i++){
+   const k=10*i
+   if(!a[k])continue
+   const u=(i%this.cols+.5)/this.cols-.5,v=(Math.floor(i/this.cols)+.5)/this.rows-.5
+   const strength=a[k+5]/(.55+a[k+4]/a[k])
+   a[k+6]+=strength*(x*20+185*u+38*Math.sin(17*v))
+   a[k+7]+=strength*(y*20+185*v+38*Math.cos(18*u))
+  }
+ }
+ stain(cell,r,g,b,amount){
+  const j=cell*4,d=this.base
+  const alpha=1-Math.exp(-4*amount)
+  const old=d[j+3]/255*(1-alpha),total=alpha+old
+  if(!total)return
+  d[j]=(r*alpha+d[j]*old)/total
+  d[j+1]=(g*alpha+d[j+1]*old)/total
+  d[j+2]=(b*alpha+d[j+2]*old)/total
+  d[j+3]=255*total
+ }
+ fix(k,amount){
+  const a=this.state,pigment=a[k+9]
+  if(pigment>0)this.stain(k/10,a[k+1]/pigment,a[k+2]/pigment,a[k+3]/pigment,amount*pigment/a[k])
+ }
+ cure(){
+  for(let i=0;i<this.state.length;i+=10)if(this.state[i]>0)this.fix(i,this.state[i])
+  this.state.fill(0)
+  this.active=false
+ }
+ step(dt,gravityX,gravityY,spin,drying){
+  if(!this.active)return false
+  const a=this.state,b=this.next,n=this.cols,rows=this.rows
+  const sx=this.sx,sy=this.sy
+  const centrifugal=.011*spin*spin
+  b.fill(0)
+  let live=false
+  for(let y=0;y<rows;y++)for(let x=0;x<n;x++){
+   const k=(y*n+x)*10,m=a[k]
+   if(!m)continue
+   const body=a[k+4]/m
+   const duration=m/a[k+8]*(.48+.52*Math.min(m,3))
+   const wet=Math.min(1,a[k+5]/m)-dt*drying/duration
+   if(wet<=0||m<.00008){
+    this.fix(k,m)
+    continue
+   }
+   live=true
+   const left=x?a[k-10]:m,right=x<n-1?a[k+10]:m
+   const up=y?a[k-n*10]:m,down=y<rows-1?a[k+n*10]:m
+   const dx=(x+.5-n*.5)/sx,dy=(y+.5-rows*.5)/sy
+   const depth=m/(m+.65)
+   const mobility=this.paper[k/10]*wet*wet*depth*depth/(.42+.54*body+.31*body*body)
+   // Surface slopes level a puddle. A small yield threshold arrests shallow, viscous edges.
+   const gx=gravityX+centrifugal*dx-spin*.024*dy+38*(left-right)
+   const gy=gravityY+centrifugal*dy+spin*.024*dx+38*(up-down)
+   const force=Math.sqrt(gx*gx+gy*gy)
+   const flow=mobility*Math.max(0,1-(1.5+body*2.5)/((force+.0001)*Math.min(1,m)))
+   const decay=1/(1+dt*(6+body*5+8*(1-wet)))
+   const vx=a[k+6]/m*decay+Math.min(380,Math.max(-380,gx*flow))*(1-decay)
+   const vy=a[k+7]/m*decay+Math.min(380,Math.max(-380,gy*flow))*(1-decay)
+   a[k+5]=m*wet
+   a[k+6]=m*vx
+   a[k+7]=m*vy
+   // Conservative forward transport. Pigment, wetness and momentum take
+   // the same path as the liquid. Spill past an edge leaves the canvas.
+   const ux=x+vx*dt*sx,uy=y+vy*dt*sy
+   const ix=Math.floor(ux),iy=Math.floor(uy),fx=ux-ix,fy=uy-iy
+   const fraction=Math.min(.09,(Math.abs(ux-x)+Math.abs(uy-y))*.012)
+   const stain=Math.min(.015,m*fraction)
+   if(stain>.00045)this.fix(k,stain)
+   const retention=stain>.00045?1-stain/m:1
+   for(let j=0;j<2;j++){
+    if(iy+j<0||iy+j>=rows)continue
+    for(let i=0;i<2;i++){
+     if(ix+i<0||ix+i>=n)continue
+     const weight=(i?fx:1-fx)*(j?fy:1-fy)*retention
+     if(!weight)continue
+     const dest=((iy+j)*n+ix+i)*10
+     for(let c=0;c<10;c++)b[dest+c]+=a[k+c]*weight
+    }
+   }
+  }
+  this.state=b;this.next=a;this.active=live
+  return true
+ }
+ render(pixels){
+  const a=this.state,n=this.cols
+  pixels.set(this.base)
+  for(let i=0;i<this.count;i++){
+   const k=i*10,m=a[k]
+   if(!m)continue
+   const j=i*4
+   const load=a[k+9]
+   if(!load)continue
+   const alpha=1-Math.exp(-4*load)
+   const under=pixels[j+3]/255*(1-alpha),total=alpha+under
+   pixels[j+3]=255*total
+   const dx=(i%n?a[k-10]:m)-(i%n<n-1?a[k+10]:m)
+   const dy=(i>=n?a[k-10*n]:m)-(i<this.count-n?a[k+10*n]:m)
+   const slope=(dx+dy)/(1+.6*m)
+   const gloss=a[k+5]/m
+   const light=Math.max(-.26,Math.min(.42,-slope*.45))*gloss
+   for(let c=0;c<3;c++){
+    const pigment=a[k+c+1]/load
+    const lit=pigment+light*(light>0?255-pigment:pigment)
+    pixels[j+c]=(lit*alpha+pixels[j+c]*under)/total
+   }
+  }
+ }
+}
+</script><script>const $ = (id       ) => document.getElementById(id)               
+const art = $('art')                     
+const screenCtx = art.getContext('2d')
+const layer = document.createElement('canvas')
+const ctx = layer.getContext('2d')
+const tau = Math.PI * 2
+const paper = '#faf9f6'
+const palette = ['#171716','#ff4929','#ffbb10','#13a980','#1648e7','#9156df','#fc69ae','#ffffff']
+const icons = {
+ undo:'M9 5 3 11l6 6M4 11h10q7 0 7 8',redo:'M15 5l6 6-6 6M20 11H10q-7 0-7 8',
+ trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+ save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',close:'M6 6l12 12M6 18 18 6',
+ fling:'M3 20 13 5q4-5 8-1t-1 8L6 21l7-9zM3 12l3-4M15 20l4-3',
+ drop:'M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0C19 10 14 6 12 2ZM9 15q0 2 2 3',
+ jet:'M3 20 16 7M4 14l5-5M9 20l5-5M17 4q3-3 4 0t-3 3',
+ mist:'M4 19h.2M5 13h.2M11 19h.2M10 8h.2M10 14h.2M16 14h.2M16 8h.2M16 3h.2M21 8h.2M21 3h.2M21 14h.2',
+ spin:'M20 7a9 9 0 1 0 0 10M20 3v5h-5M16 12a4 4 0 1 1-4-4',
+ studio:'M3 6h4m4 0h10M3 18h9m4 0h5M9 4a2 2 0 1 0 .01 0M14 16a2 2 0 1 0 .01 0M3 12h11m4 0h3M16 10a2 2 0 1 0 .01 0'
+}
+document.querySelectorAll             ('[data-icon]').forEach(el=>{
+ el.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[el.dataset.icon]+'"/></svg>'+el.innerHTML
+ if(el.dataset.icon==='mist') el.firstChild.style.strokeWidth=3
+ el.title=el.getAttribute('aria-label')||el.innerText
+})
+let seed=254
+function random(){
+ seed=(Math.imul(1664525,seed)+1013904223)>>>0
+ return seed/4294967296
+}
+const signed=()=>random()*2-1
+const clamp=(v       ,l       ,h       )=>Math.min(h,Math.max(l,v))
+function dot(g,x,y,r,color,stretch=1,angle=0){
+ g.fillStyle=color
+ g.beginPath()
+ g.ellipse(x,y,Math.max(.04,r*stretch),Math.max(.04,r),angle,0,tau)
+ g.fill()
+}
+function line(g,x,y,u,v,r,c){
+ g.strokeStyle=c
+ g.lineWidth=r
+ g.lineCap='round'
+ g.beginPath()
+ g.moveTo(x,y)
+ g.lineTo(u,v)
+ g.stroke()
+}
+function splash(g,x,y,r,c,angle,skew,energy){
+ g.save()
+ g.translate(x,y)
+ g.rotate(angle)
+ g.scale(1+skew,1)
+ g.fillStyle=c
+ g.beginPath()
+ const n=40+Math.floor(energy*40)
+ for(let i=0;i<n;i++){
+  const a=i*tau/n
+  const len=r*(1+.1*Math.sin(5*a)+signed()*.12+energy*random()**8*.8)
+  g.lineTo(Math.cos(a)*len,Math.sin(a)*len)
+ }
+ g.fill()
+ for(let i=0;i<energy*17;i++){
+  const a=signed()*Math.PI/(1+skew*random()), l=r*(1+random()**2*3)
+  const u=Math.cos(a),v=Math.sin(a),w=r*(.025+random()*.14)
+  g.beginPath()
+  g.moveTo(r*.7*u-w*v,r*.7*v+w*u)
+  g.quadraticCurveTo(r*u,r*v,l*u,l*v)
+  g.lineTo(r*.7*u+w*v,r*.7*v-w*u)
+  g.fill()
+  dot(g,l*u,l*v,w*.6,c)
+ }
+ g.restore()
+}
+splash(($('logo')                     ).getContext('2d'),50,50,22,palette[1],-.5,0,1.3)
+let W,H,unit,viewScale,ox,oy
+function dimensions(w,h){
+ W=layer.width=w
+ H=layer.height=h
+ unit=Math.min(W,H)/800
+}
+function resize(){
+ const d=Math.min(devicePixelRatio,2)
+ art.width=Math.round(innerWidth*d)
+ art.height=Math.round(innerHeight*d)
+ viewScale=Math.min(innerWidth/W,innerHeight/H)
+ ox=(innerWidth-W*viewScale)/2
+ oy=(innerHeight-H*viewScale)/2
+}
+const initialScale=1920/Math.max(innerWidth,innerHeight)
+dimensions(Math.round(innerWidth*initialScale),Math.round(innerHeight*initialScale))
+resize()
+function starter(){
+ ctx.save()
+ ctx.translate(W/2,H*.453)
+ const s=Math.min(W/1120,H/870)
+ ctx.scale(s,s)
+ // Broken bristle trails around a loaded sweep of paint.
+ function sweep(path,c,width){
+  const points=[]
+  for(let i=0;i<=160;i++){
+   const t=i/160,a=1-t
+   const coord=k=>a**3*path[k]+3*a*a*t*path[k+2]+3*a*t*t*path[k+4]+t**3*path[k+6]
+   const x=coord(0),y=coord(1)
+   const angle=i?Math.atan2(y-points[i-1].y,x-points[i-1].x):Math.atan2(path[3]-y,path[2]-x)
+   const w=width*(.06+Math.sin(Math.PI*t)**.7*(.84+.16*Math.sin(t*10)))
+   points.push({x,y,w,nx:-Math.sin(angle),ny:Math.cos(angle)})
+   if(random()<.28)dot(ctx,x+signed()*w,y+signed()*w,w*random()*.28,c)
+  }
+  for(let k=0;k<145;k++){
+   const offset=signed(), spread=k<105?.83:1.15
+   ctx.beginPath()
+   const start=Math.floor(random()**3*55),end=160-random()**3*45
+   for(let i=start;i<=end;i++){
+    const p=points[i],d=p.w*spread*offset+signed()*.7
+    ctx.lineTo(p.x+d*p.nx,p.y+d*p.ny)
+   }
+   ctx.lineWidth=k<105?width*.065+.7:random()*1.8+.3
+   ctx.strokeStyle=c
+   ctx.stroke()
+  }
+ }
+ function burst(x,y,r,c,a,n){
+  splash(ctx,x,y,r,c,a,.18,.93)
+  for(let i=0;i<n;i++){
+   const t=a+signed()*(random()<.6?.52:3.14)
+   const d=r*(.68+random()**1.9*5),u=x+Math.cos(t)*d,v=y+Math.sin(t)*d
+   const b=.5+random()**5*r*.16
+   dot(ctx,u,v,b,c,1+random()**3*2,t)
+   if(i%14===0) splash(ctx,u,v,b*1.6,c,t,.2,.5)
+  }
+ }
+ const [black,red,yellow,,blue]=palette
+ sweep([-424,100,-56,-204,301,-299,277,-68],yellow,52)
+ burst(226,-119,47,yellow,-.58,135)
+ sweep([-430,187,-216,191,92,-254,382,-196],blue,66)
+ burst(-185,32,56,blue,2.67,230)
+ sweep([-345,-191,-55,-263,-147,249,347,117],red,54)
+ burst(72,99,56,red,.24,260)
+ sweep([-272,225,-8,170,59,-117,435,-113],red,19)
+ sweep([-403,-38,-155,-202,314,300,253,18],black,7)
+ sweep([-289,182,-72,281,124,-262,385,-261],black,3)
+ burst(-73,-81,24,black,-2.4,175)
+ burst(298,76,19,blue,.1,86)
+ for(let i=0;i<420;i++){
+  const x=signed()*508,y=signed()*294
+  if(Math.hypot(x/520,y/305)<1)dot(ctx,x,y,.38+random()**7*4,[red,black,blue,yellow][i%4])
+ }
+ ctx.restore()
+}
+starter()
+seed=Math.floor(Math.random()*4294967296)
+let tool='Fling',color=palette[1],surface='Floor',body='Ink'
+let running=false,direction=1,time=0,swing=null
+let effect='Blend',secondColor=palette[4]
+const value=id=>Number(($(id)                    ).value)
+const omega=()=>running?direction*value('rpm')*tau/60:0
+// Paint flies in a stationary plane. Only the support and deposited pigment rotate.
+let pinned=false,previewUntil=0,hideTimer
+let zoom=0,rotation=0,returnAngle=0,returnTime=0
+const smooth=t=>t*t*(3-2*t)
+function camera(){
+ const progress=smooth(zoom)
+ const short=innerHeight<=520
+ const top=short?56:innerWidth<=650?118:135
+ const bottom=short?122:(innerWidth<=650?164:184)+76
+ const room=Math.max(innerHeight*.28,innerHeight-top-bottom)
+ const angle=value('pitch')*Math.PI/180
+ const cosine=Math.cos(angle)
+ const fit=Math.min(innerWidth*.92,room*.94/cosine)/Math.hypot(W,H)
+ const size=viewScale+(fit-viewScale)*progress
+ return {x:innerWidth/2,y:innerHeight/2+(top-bottom)*.5*progress,
+  sx:size,sy:size*(1-(1-cosine)*progress),progress,angle}
+}
+function beginReturn(){
+ running=false
+ returnAngle=Math.atan2(Math.sin(rotation),Math.cos(rotation))
+ returnTime=Math.abs(returnAngle)>.0001?.36:0
+ if(!returnTime)rotation=0
+}
+function advanceStage(dt){
+ if(running){
+  zoom=Math.min(1,zoom+dt/.42)
+  rotation=(rotation+omega()*dt*smooth(clamp((zoom-.76)/.24,0,1)))%tau
+ }else if(returnTime>0){
+  returnTime=Math.max(0,returnTime-dt)
+  rotation=returnAngle*smooth(returnTime/.36)
+ }else if(pinned)zoom=Math.min(1,zoom+dt/.42)
+ else zoom=Math.max(0,zoom-dt/.4)
+}
+function unrotate(x,y,a=rotation){
+ return {x:x*Math.cos(a)+y*Math.sin(a),y:y*Math.cos(a)-x*Math.sin(a)}
+}
+function onPaper(p,a=rotation){
+ const q=unrotate(p.x-W/2,p.y-H/2,a)
+ return {x:q.x+W/2,y:q.y+H/2}
+}
+function stagePoint(x,y){
+ const c=camera()
+ return {x:(x-c.x)/c.sx+W/2,y:(y-c.y)/c.sy+H/2}
+}
+function stageBackdrop(g,c){
+ const t=c.progress
+ g.fillStyle='#e6e5df'
+ g.fillRect(0,0,innerWidth,innerHeight)
+ if(!t)return
+ g.save()
+ g.globalAlpha=t
+ const radius=Math.hypot(innerWidth,innerHeight)*.64
+ const surface=g.createRadialGradient(c.x,c.y,0,c.x,c.y,radius)
+ surface.addColorStop(0,'#686b72')
+ surface.addColorStop(1,'#272a30')
+ g.fillStyle=surface
+ g.fillRect(0,0,innerWidth,innerHeight)
+ g.translate(c.x,c.y)
+ const thick=t*clamp(Math.min(innerWidth,innerHeight)*.021,5,12)
+ for(let i=Math.ceil(thick);i>=0;i--){
+  g.save()
+  g.translate(0,i)
+  g.scale(c.sx,c.sy)
+  g.rotate(rotation)
+  if(i===Math.ceil(thick)){
+   g.shadowColor='rgba(0,0,0,.56)'
+   g.shadowBlur=26*art.width/innerWidth
+   g.shadowOffsetY=14*art.width/innerWidth
+  }
+  g.fillStyle=i===0?'#e7e5df':i===1?'#c6c4bd':i>thick-1?'#44454a':'#88898b'
+  const rim=1.35*t/c.sx
+  g.fillRect(-W/2-rim,-H/2-rim,W+2*rim,H+2*rim)
+  g.restore()
+ }
+ g.restore()
+}
+
+const contacts=new Map()
+let drops=[]
+const names={Ink:'Quick ink',Wash:'Water wash',Fluid:'Fluid paint',Thick:'Thick paint'}
+const waterDefaults={Ink:3,Wash:90,Fluid:35,Thick:5}
+function mixture(type=body,water=value('water')/100){
+ const base={Ink:.27,Wash:.4,Fluid:1.25,Thick:2.65}[type]
+ const seconds={Ink:.55,Wash:14,Fluid:65,Thick:200}[type]
+ return {effect,ink:type==='Ink'&&water<=.25&&value('dry')===1,body:base*(1-.9*water),water,seconds:seconds+water*65}
+}
+const buffer=document.createElement('canvas')
+const bg=buffer.getContext('2d')
+let film,texture,scale
+function setupFilm(){
+ scale=unit*2
+ film=new PaintFilm(W/scale,H/scale)
+ buffer.width=film.cols;buffer.height=film.rows
+ texture=bg.createImageData(film.cols,film.rows)
+}
+setupFilm()
+function inside(x,y){return x>=0&&x<W&&y>=0&&y<H}
+function flight(distance,speed,g){
+ return 2*distance/(speed+Math.sqrt(speed*speed+2*g*distance))
+}
+function launch(p,x,y,r,vx,vy,kind){
+ const gravity=9.81*value('gravity')
+ const height=value('distance')/100
+ let speed=kind==='Drip'?.55:kind==='Jet'?5:kind==='Mist'?3:2.8
+ if(p.recipe.ink&&kind==='Fling')speed=1.55+Math.min(3.2,Math.hypot(vx,vy)/(unit*415))+.7*p.snap
+ const floor=surface==='Floor'
+ const elevated=(zoom>0||pinned||running)&&['Jet','Mist','Drip'].includes(kind)
+ if(elevated){
+  if(kind==='Jet')speed=1.65
+  if(kind==='Mist')speed=1.1+random()*1.25
+  if(kind==='Drip')speed=floor?.24:.86
+ }
+ const duration=flight(height,speed,floor?gravity:0)
+ const fall=floor?0:gravity*unit*410
+ // Potential energy per unit mass, normalized to a 90 cm fall at 1 g.
+ const dropEnergy=floor?clamp(gravity*height/8.829,0,1.35):0
+ const d={floor,dropEnergy,x,y,r,vx,vy,fall,duration,age:0,c:p.c,kind,recipe:p.recipe,normal:speed+(floor?gravity*duration:0)}
+ if(elevated){
+  d.lift=unit*clamp(830*Math.sqrt(height/.25),360,1500)
+  d.arc=floor?.5*gravity*duration*duration/height:0
+  d.side=kind==='Drip'?0:d.lift*(kind==='Jet'?-.46:-.29)
+  if(kind==='Drip'){
+   d.vx=(p.vx||0)*.085
+   d.vy=(p.vy||0)*.085
+  }
+  if(kind==='Mist')d.dragTime=.055+.12*r/(r+unit*2)
+  if(kind==='Jet'){
+   d.stream=p.inkSeed
+   d.pointer=p.pointer
+   d.spacing=1/90
+  }
+ }
+ return d
+}
+function fling(p){
+ const r=(18+Math.min(1.6,time-p.start)*25)*unit*p.size
+ const d=launch(p,p.x,p.y,r,p.vx*.38,p.vy*.38,'Fling')
+ return {...d,snap:p.snap,curl:p.curl,pathLength:p.pathLength,inkSeed:p.inkSeed}
+}
+function emit(p){
+ if(p.tool==='Cup'){
+  hasFilm=true
+  const t=p.layers++
+  const radius=p.size*(t===0?49:Math.max(14,42-t*3))
+  const offset=t===0?0:Math.sin(t*1.6)*radius*.16
+  const point=onPaper(p)
+  film.pour(point.x/scale+offset,point.y/scale,radius,t%2?p.c:p.second,p.recipe,1.95)
+  if(t===0)film.pour(point.x/scale,point.y/scale,radius*.78,p.c,p.recipe,1.6)
+ }else if(p.tool==='Mist'){
+  const count=zoom?16:10
+  for(let i=0;i<count;i++){
+   const a=random()*tau,spread=random()**.6*(zoom?1550:560)*unit
+   drops.push(launch(p,p.x,p.y,(1+random()**3*3)*unit*p.size,Math.cos(a)*spread,Math.sin(a)*spread,'Mist'))
+  }
+ }else if(p.tool==='Drip'){
+  drops.push(launch(p,p.x,p.y,(8+random()*7)*unit*p.size,0,0,'Drip'))
+ }else if(p.tool==='Jet'){
+  const d=launch(p,p.x,p.y,10*unit*p.size,0,0,'Jet')
+  d.from=p.lastJet
+  // Adjacent jet samples share a landing point even if spin reverses mid-stroke.
+  d.endpoint={x:p.x,y:p.y}
+  p.lastJet=d.endpoint
+  drops.push(d)
+ }
+}
+function position(d,t){
+ if(d.dragTime){
+  const travel=-d.dragTime*Math.expm1(-t/d.dragTime)
+  return {x:d.x+d.vx*travel,y:d.y+d.vy*travel+d.fall*d.dragTime*(t-travel)}
+ }
+ return {x:d.x+d.vx*t,y:d.y+d.vy*t+d.fall*t*t*.5}
+}
+function ribbon(a,b,r,c,recipe,amount){
+ const dx=b.x-a.x,dy=b.y-a.y
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(1.5,r*.63)))
+ for(let i=1;i<=steps;i++)film.pour(a.x+dx*i/steps,a.y+dy*i/steps,r,c,recipe,amount)
+}
+let hasFilm=false,stainsPending=false
+function settleStains(){
+ if(!stainsPending)return
+ stainsPending=false
+ texture.data.set(film.base)
+ bg.putImageData(texture,0,0)
+ ctx.drawImage(buffer,0,0,W,H)
+ film.base.fill(0)
+ hasFilm=film.active
+}
+function inkMark(d,pos,turn){
+ settleStains()
+ const {x,y}=pos
+ const relativeX=d.vx+turn*(y-H/2)
+ const relativeY=d.vy-turn*(x-W/2)
+ const sweep=Math.atan2(relativeY,relativeX)
+ const slip=d.lift?Math.min(1.8,Math.hypot(relativeX,relativeY)/(unit*1800)):0
+ if(d.kind==='Drip'&&d.dropEnergy>.13){
+  printInk(ctx,{...d,inkSeed:Math.floor(random()*4294967296),offsetX:x-W/2,offsetY:y-H/2},x,y,unit,turn)
+ }else if(d.kind==='Fling'){
+  printInk(ctx,{...d,offsetX:x-W/2,offsetY:y-H/2},x,y,unit,turn)
+ }else if(d.kind==='Jet'&&d.from){
+  line(ctx,d.from.x,d.from.y,x,y,d.r*2,d.c)
+  dot(ctx,x,y,d.r,d.c,1+.3*slip,sweep)
+  if(slip&&random()<.42){
+   const a=sweep+signed()*.8,l=d.r*(1.25+random()*slip*1.5)
+   dot(ctx,x+l*Math.cos(a),y+l*Math.sin(a),d.r*.19,d.c,1.6,a)
+  }
+ }else if(d.kind==='Drip'){
+  const radius=d.r*(d.floor?.76+d.dropEnergy*1.55:d.lift?clamp(.86+d.normal*.13,.93,1.55):1)
+  dot(ctx,x,y,radius,d.c,1+.65*slip,sweep)
+  for(let i=0;i<Math.floor((d.floor?12*d.dropEnergy:4)+slip*4);i++){
+   const a=sweep+signed()*Math.PI/(1+slip),l=radius*(.9+random()**2*(1.65+slip))
+   dot(ctx,x+Math.cos(a)*l,y+Math.sin(a)*l,d.r*(.035+random()**2*.13),d.c)
+  }
+ }else{
+  const aspect=d.kind==='Mist'?1+.52*slip:d.kind==='Bead'?1+Math.hypot(d.vx,d.vy)*Math.exp(-d.duration/d.dragTime)/(700*unit):1
+  dot(ctx,x,y,d.r,d.c,aspect,d.lift?sweep:Math.atan2(d.vy,d.vx))
+ }
+}
+function impact(d,angle=rotation,turn=omega()){
+ const pos=onPaper(position(d,d.duration),angle)
+ const posFall=.5*d.fall*d.duration**2
+ const drag=d.dragTime?Math.exp(-d.duration/d.dragTime):1
+ const flightY=d.dragTime?d.fall*d.dragTime*(1-drag):d.fall*d.duration
+ const sideSpeed=d.lift?-d.side/d.duration:0
+ const velocity=unrotate(d.vx*drag+sideSpeed,d.vy*drag+flightY,angle)
+ d={...d,vx:velocity.x,vy:velocity.y,fall:0}
+ if(d.endpoint)d.endpoint.hit=pos
+ if(d.from)d.from=d.from.hit||onPaper({x:d.from.x,y:d.from.y+posFall},angle)
+ if(!inside(pos.x,pos.y)&&d.kind!=='Jet')return
+ const x=pos.x/scale,y=pos.y/scale,r=d.r/scale
+ const {c,recipe,kind}=d
+ if(recipe.ink){inkMark(d,pos,turn);return}
+ hasFilm=true
+ if(kind==='Jet'){
+  const start=d.from?{x:d.from.x/scale,y:d.from.y/scale}:{x,y}
+  ribbon(start,{x,y},r,c,recipe,.48)
+  return
+ }
+ if(!inside(pos.x,pos.y))return
+ if(kind==='Mist'){
+  const carry=d.lift?.025/scale:0
+  film.pour(x,y,r,c,recipe,.57,(d.vx+turn*(pos.y-H/2))*carry,(d.vy-turn*(pos.x-W/2))*carry)
+  return
+ }
+ const vx=(d.vx+turn*(pos.y-H/2))/scale,vy=(d.vy-turn*(pos.x-W/2))/scale
+ const heading=Math.atan2(vy,vx),speed=Math.hypot(vx,vy)
+ const gain=d.dropEnergy||0
+ const spread=!d.floor?1:kind==='Drip'?.79+.85*gain:1+.24*gain
+ const width=r*spread*(1+.48*recipe.water)/(1+.12*recipe.body)
+ const amount=(kind==='Fling'?2.2:1.35)*(r/width)**2
+ const splash=clamp((gain-.29)/.71,0,1)/(1+.55*recipe.body)
+ const share=kind==='Drip'&&splash>=.5/26?.22*splash:0
+ film.pour(x,y,width,c,recipe,amount*(1-share),vx*.13,vy*.13)
+ if(kind==='Drip'){
+  const count=Math.round(26*share/.22)
+  for(let i=0;i<count;i++){
+   const a=heading+signed()*Math.PI/(1+Math.min(1,speed/440))
+   const u=Math.cos(a),v=Math.sin(a),reach=width*(1+random()**2*5*splash)
+   const size=width*(.074+.11*random())
+   film.pour(x+u*reach,y+v*reach,size,c,recipe,amount*share/count*(width/size)**2,u*36*splash,v*36*splash)
+  }
+  return
+ }
+ const energy=clamp(d.normal/3.5+.00055*speed,.5,2)/(1+recipe.body*.36)
+ const bias=Math.min(1.5,speed/440)
+ for(let i=0;i<32;i++){
+  const a=heading+signed()*Math.PI/(1+random()*bias)
+  const u=Math.cos(a),v=Math.sin(a)
+  const length=width*(1+random()**2*energy*(d.floor?3+2.3*gain:3.6))
+  const tip={x:x+u*length,y:y+v*length}
+  if(i<12)ribbon({x:x+u*width*.65,y:y+v*width*.65},tip,width*(.06+.13*random()),c,recipe,.27)
+  const f=1+random()*1.6
+  film.pour(x+u*length*f,y+v*length*f,width*(.045+random()**2*.16),c,recipe,.87,24*u,24*v)
+ }
+}
+function swingPath(center){
+ const margin=18*unit
+ const top=(115-oy)/viewScale+margin,bottom=(innerHeight-175-oy)/viewScale-margin
+ const safeTop=Math.max(margin,Math.min(top,H*.4)),safeBottom=Math.min(H-margin,Math.max(bottom,H*.6))
+ const rx=Math.min(W*.34,(safeBottom-safeTop)*.39)
+ const ry=Math.min((safeBottom-safeTop)*.38,W*.51)
+ return {x:clamp(center.x,margin+rx,W-margin-rx),y:clamp(center.y,safeTop+ry,safeBottom-ry),rx,ry}
+}
+function swingPoint(p,t){
+ const fade=Math.exp(-.13*t)
+ return {x:p.x+p.rx*Math.cos(t*3.3+p.phase)*fade,y:p.y+p.ry*Math.sin(t*3.87+p.phase)*fade}
+}
+function step(dt){
+ time+=dt
+ const oldAngle=rotation
+ advanceStage(dt)
+ const turn=Math.atan2(Math.sin(rotation-oldAngle),Math.cos(rotation-oldAngle))/dt
+ for(const p of contacts.values()){
+  if(p.screen&&zoom!==p.zoom){
+   Object.assign(p,stagePoint(p.screen.x,p.screen.y))
+   p.zoom=zoom
+  }
+  if(p.tool==='Push'&&turn){
+   const q=onPaper(p)
+   film.push(q.x/scale,q.y/scale,turn*(q.y-H/2)*dt/scale,-turn*(q.x-W/2)*dt/scale,Math.abs(turn)*Math.hypot(q.x-W/2,q.y-H/2)/scale)
+  }
+  if(!['Jet','Mist','Drip','Cup'].includes(p.tool))continue
+  p.timer-=dt
+  if(p.timer<=0){
+   emit(p)
+   p.timer+=p.tool==='Cup'?.34:p.tool==='Drip'?.106:p.tool==='Jet'?(zoom?1/90:.042):.025
+  }
+ }
+ const current=drops
+ drops=[]
+ for(const d of current){
+  d.age+=dt
+  if(d.age>=d.duration)impact(d,rotation-turn*(d.age-d.duration),turn)
+  else drops.push(d)
+ }
+ if(swing){
+  const p=swing,a=onPaper(swingPoint(p,p.t),oldAngle)
+  p.t+=dt
+  const b=onPaper(swingPoint(p,p.t))
+  const width=p.size*(3.8-.24*p.t)
+  if(p.recipe.ink){
+   settleStains()
+   line(ctx,a.x,a.y,b.x,b.y,width*scale,p.c)
+  }else{
+   hasFilm=true
+   ribbon({x:a.x/scale,y:a.y/scale},{x:b.x/scale,y:b.y/scale},width,p.c,p.recipe,.48)
+  }
+  if(p.t>8){swing=null;sync();schedule()}
+ }
+ const down=surface==='Wall'?88*value('gravity'):0
+ const gravity=unrotate(leanX*85,down+leanY*85)
+ if(film.step(dt,gravity.x,gravity.y,running?turn:0,value('dry')))stainsPending=true
+}
+function composite(g){
+ g.fillStyle=paper
+ g.fillRect(0,0,W,H)
+ g.drawImage(layer,0,0)
+ if(!hasFilm&&!film.active)return
+ film.render(texture.data)
+ bg.putImageData(texture,0,0)
+ g.imageSmoothingEnabled=true
+ g.imageSmoothingQuality='high'
+ g.drawImage(buffer,0,0,W,H)
+}
+// The camera foreshortens the rotating plane. Project vertical distance
+// along its normal and keep free-flying liquid independent of the support.
+function flightView(d,age,view){
+ const t=clamp(age/d.duration,0,1)
+ const pos=position(d,t*d.duration)
+ const z=clamp(1-t+d.arc*t*(1-t),0,1)
+ const lateral=d.side*(1-t)
+ const height=d.lift*z
+ const y=pos.y-height*Math.tan(view.angle)*view.progress
+ return {x:pos.x+lateral,y,z,r:d.r*(1+z*.8),sx:pos.x+lateral+height*.12,sy:pos.y+height*.075}
+}
+function glossyDrop(g,p,color,aspect,angle){
+ g.save()
+ g.translate(p.x,p.y)
+ g.rotate(angle)
+ g.scale(aspect,1)
+ dot(g,0,0,p.r,color)
+ dot(g,p.r*.12,p.r*.14,p.r*.82,'#0002')
+ dot(g,-p.r*.27,-p.r*.36,p.r*.18,'#ffffffbb',1.55,-.36)
+ g.restore()
+}
+function renderJet(g,jet,view,shadow){
+ // Interpolate consecutive parcels along the path left by the moving hand.
+ const head=jet[0],tail=jet[jet.length-1]
+ const samples=[]
+ const held=contacts.get(tail.pointer)
+ const connected=held&&held.inkSeed===tail.stream
+ const first=clamp(head.age/head.duration+head.spacing/head.duration,0,1)
+ const last=connected?0:Math.max(0,tail.age/tail.duration-.06)
+ let j=0
+ for(let i=0;i<=24;i++){
+  const t=first+(last-first)*i/24
+  while(j+1<jet.length&&jet[j+1].age>t*jet[j+1].duration)j++
+  const a=jet[j],b=jet[j+1]
+  const f=b?clamp((a.age-t*a.duration)/Math.max(.00001,a.age-b.age),0,1):0
+  const p=flightView(a,t*a.duration,view)
+  if(b){
+   p.x+=(b.x-a.x)*f;p.y+=(b.y-a.y)*f
+   p.sx+=(b.x-a.x)*f;p.sy+=(b.y-a.y)*f
+  }
+  const pulse=1+.06*Math.sin(t*14-time*23)
+  const r=p.r*pulse
+  samples.push({x:shadow?p.sx:p.x,y:shadow?p.sy:p.y,r})
+ }
+ function strokeBand(width,offset,color){
+  g.beginPath()
+  for(let i=0;i<samples.length;i++){
+   const p=samples[i]
+   g.lineTo(p.x+p.r*offset,p.y)
+  }
+  g.lineCap='round'
+  g.lineJoin='round'
+  g.strokeStyle=color
+  g.lineWidth=width*head.r
+  g.stroke()
+ }
+ if(shadow){strokeBand(3.1,0,'#16132726');return}
+ g.fillStyle=head.c
+ g.beginPath()
+ for(const p of samples)g.lineTo(p.x-p.r,p.y)
+ for(let i=samples.length-1;i>=0;i--)g.lineTo(samples[i].x+samples[i].r,samples[i].y)
+ g.fill()
+ strokeBand(1.85,0,head.c)
+ strokeBand(.5,.58,'#0002')
+ strokeBand(.32,-.42,'#ffffff94')
+ const tip=samples[0]
+ dot(g,tip.x,tip.y,tip.r,head.c)
+}
+function renderFlight(g,view){
+ const jets=new Map()
+ const airborne=[]
+ for(const d of drops){
+  if(!d.lift||!view.progress){
+   const {x,y}=position(d,d.age)
+   const z=1-d.age/d.duration
+   if(!d.recipe.ink&&d.r>6*unit)dot(g,x+7*z*unit,y+20*z*unit,d.r*.87,'#0002')
+   dot(g,x,y,d.r*(1+.45*z),d.c)
+  }else if(d.kind==='Jet'){
+   if(!jets.has(d.stream))jets.set(d.stream,[])
+   jets.get(d.stream).push(d)
+  }else airborne.push(d)
+ }
+ if(!airborne.length&&!jets.size)return
+ g.save()
+ g.translate(W/2,H/2)
+ g.rotate(rotation)
+ g.beginPath()
+ g.rect(-W/2,-H/2,W,H)
+ g.clip()
+ g.rotate(-rotation)
+ g.translate(-W/2,-H/2)
+ for(const jet of jets.values())renderJet(g,jet,view,true)
+ for(const d of airborne){
+  if(d.kind!=='Drip')continue
+  const p=flightView(d,d.age,view)
+  g.globalAlpha=.23*(1-.75*p.z)
+  dot(g,p.sx,p.sy,d.r*(1+.8*p.z),'#1d1622',1.2)
+ }
+ g.restore()
+ for(const jet of jets.values())renderJet(g,jet,view,false)
+ for(const d of airborne){
+  const p=flightView(d,d.age,view)
+  const tail=flightView(d,Math.max(0,d.age-.012),view)
+  const a=Math.atan2(p.y-tail.y,p.x-tail.x)
+  if(d.kind==='Drip'){
+   const stretch=1+.75*Math.sin(Math.PI*p.z)
+   glossyDrop(g,p,d.c,stretch,a)
+   if(p.z<.71&&p.z>.08)dot(g,tail.x,tail.y-p.r*1.3,p.r*.33,d.c)
+  }else{
+   g.globalAlpha=.64+.36*(1-p.z)
+   line(g,tail.x,tail.y,p.x,p.y,Math.max(d.r*1.7,1.1/view.sx),d.c)
+   if(d.r>2*unit)dot(g,p.x,p.y,p.r,d.c)
+  }
+ }
+ g.globalAlpha=1
+}
+
+function heightPreview(g,view){
+ const until=performance.now()
+ if(!previewUntil)return
+ if(until>=previewUntil){previewUntil=0;return}
+ const q=launch({recipe:mixture(),c:color},W/2,H/2,13*unit,0,0,'Drip')
+ if(!q.lift)return
+ const tip=flightView(q,0,view)
+ const base=position(q,q.duration)
+ g.save()
+ g.setLineDash([4/view.sx,5/view.sx])
+ line(g,tip.x,tip.y,base.x,base.y,1.5/view.sx,'#26252a99')
+ g.restore()
+ dot(g,base.x,base.y,7/view.sx,'#0003')
+ glossyDrop(g,tip,color,1.24,Math.PI/2)
+}
+function draw(){
+ const g=screenCtx
+ g.setTransform(art.width/innerWidth,0,0,art.height/innerHeight,0,0)
+ const view=camera()
+ stageBackdrop(g,view)
+ g.translate(view.x,view.y)
+ g.scale(view.sx,view.sy)
+ g.save()
+ g.rotate(rotation)
+ g.translate(-W/2,-H/2)
+ composite(g)
+ g.restore()
+ g.translate(-W/2,-H/2)
+ renderFlight(g,view)
+ heightPreview(g,view)
+ for(const p of contacts.values()){
+  if(p.tool==='Swing'){
+   const orbit={...swingPath(p),phase:0}
+   for(let i=0;i<72;i++){const q=swingPoint(orbit,i/32);dot(g,q.x,q.y,unit*2,p.c)}
+  }
+  if(p.tool!=='Fling')continue
+  const d=fling(p)
+  for(let i=1;i<=9&&Math.hypot(d.vx,d.vy)*d.duration>d.r;i++){
+   const {x,y}=position(d,d.duration*i/9)
+   dot(g,x,y,i===9?5*unit:2*unit,p.c)
+  }
+  dot(g,p.x,p.y,d.r,p.c)
+  dot(g,p.x-d.r*.28,p.y-d.r*.35,d.r*.18,'#ffffff88',1.6,-.6)
+ }
+}
+let prev=0,acc=0,dirty=true
+let lastSave=0
+function frame(now){
+ acc+=Math.min(.067,(now-prev)/1000)
+ prev=now
+ const active=contacts.size||drops.length||film.active||swing
+ const animating=running||returnTime>0||zoom!==(pinned?1:0)
+ if((active||animating)&&!document.hidden&&!document.querySelector('#paintPicker[open]')){
+  const interval=film.active?1/45:1/120
+  while(acc>=interval){step(interval);acc-=interval;dirty=true}
+ }else acc=0
+ if(active&&now-lastSave>8000&&!contacts.size&&db){
+  lastSave=now
+  schedule()
+ }
+ if(dirty||previewUntil)draw()
+ dirty=false
+ if(active&&!contacts.size&&!drops.length&&!film.active&&!swing)schedule()
+ requestAnimationFrame(frame)
+}
+let motionOn=false,origin=null,lastOrientation=null,leanX=0,leanY=0,shakeAfter=0,timeout,attempt=0
+function screenVector(x,y){
+ const a=(window.screen?.orientation?.angle??window.orientation??0)*Math.PI/180
+ return [x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]
+}
+function zero(){
+ origin=lastOrientation;leanX=leanY=0
+}
+function orient(e){
+ if(!motionOn||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return
+ const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180
+ lastOrientation=[Math.sin(g)*Math.cos(b),Math.sin(b),Math.cos(g)*Math.cos(b)]
+ if(!origin){zero();clearTimeout(timeout);toast('Tilt gently to move wet paint')}
+ const [x,y]=screenVector(lastOrientation[0]-origin[0],lastOrientation[1]*origin[2]-origin[1]*lastOrientation[2])
+ const filter=v=>Math.sign(v)*Math.min(1,Math.max(0,Math.abs(v)-.035)*2.2)
+ leanX+=.25*(filter(x)-leanX);leanY+=.25*(filter(y)-leanY)
+}
+function nudge(x=0,y=0){
+ checkpoint()
+ const push=unrotate(x,y)
+ film.impulse(push.x,push.y)
+ schedule()
+}
+function shake(e){
+ const a=e.acceleration
+ if(!motionOn||!origin||!a||!Number.isFinite(a.x)||!Number.isFinite(a.y)||performance.now()<shakeAfter)return
+ const force=Math.hypot(a.x,a.y,a.z||0)
+ if(force<6)return
+ const scale=Math.min(1,10/force)
+ nudge(...screenVector(-a.x*scale,a.y*scale))
+ shakeAfter=performance.now()+900
+}
+function disableMotion(message){
+ attempt++;motionOn=false;lastOrientation=null;zero();clearTimeout(timeout)
+ window.removeEventListener('deviceorientation',orient)
+ window.removeEventListener('devicemotion',shake)
+ $('motion').textContent='Use motion'
+ $('motion').classList.toggle('active',false)
+ $('zero').hidden=true
+ if(message)toast(message)
+}
+$('motion').onclick=async()=>{
+ if(motionOn)return disableMotion()
+ const token=++attempt
+ const fallback='Motion unavailable here. Try Nudge or Wall in Studio.'
+ if(!window.isSecureContext||!window.DeviceOrientationEvent)return disableMotion(fallback)
+ const ask=async api=>api?.requestPermission?api.requestPermission():'granted'
+ try{
+  const [o,m]=await Promise.allSettled([ask(window.DeviceOrientationEvent),ask(window.DeviceMotionEvent)])
+  if(token!==attempt)return
+  if(o.value!=='granted')return disableMotion(fallback)
+  motionOn=true
+  $('motion').textContent='Motion off';$('motion').classList.toggle('active',true)
+  $('zero').hidden=false
+  toast('Hold your phone comfortably to set the level')
+  window.addEventListener('deviceorientation',orient)
+  if(m.value==='granted')window.addEventListener('devicemotion',shake)
+  timeout=setTimeout(()=>{if(!origin)disableMotion(fallback)},3000)
+ }catch{disableMotion(fallback)}
+}
+$('zero').onclick=()=>{zero();toast('Level set')}
+$('nudge').onclick=()=>nudge()
+const past=[],future=[]
+function snapshot(){
+ const copy=document.createElement('canvas')
+ copy.width=W
+ copy.height=H
+ copy.getContext('2d').drawImage(layer,0,0)
+ return {copy,film:film.snapshot(),drops:structuredClone(drops),seed}
+}
+function checkpoint(){
+ past.push(snapshot())
+ if(past.length>5)past.shift()
+ future.length=0
+ sync()
+}
+function cancel(){
+ showControls()
+ contacts.clear()
+ dirty=true
+}
+function restore(from,to){
+ if(!from.length)return
+ cancel()
+ to.push(snapshot())
+ const state=from.pop()
+ ctx.clearRect(0,0,W,H)
+ ctx.drawImage(state.copy,0,0)
+ film.restore(state.film)
+ stainsPending=hasFilm=true
+ drops=state.drops
+ swing=null
+ beginReturn()
+
+ seed=state.seed
+ sync()
+ schedule()
+}
+function sync(){
+ $('undo').disabled=!past.length
+ $('redo').disabled=!future.length
+ $('logo').parentElement.classList?.toggle('raised',running||pinned)
+ $('viewMode').textContent=running||pinned?'2D view':'3D view'
+ $('viewMode').setAttribute('aria-pressed',String(running||pinned))
+ $('viewControls').hidden=!(running||pinned)
+ $('lift').value=value('distance')
+ $('liftLabel').textContent=surface==='Wall'?'Distance':'Height'
+ $('spinText').textContent=running?'Stop':'Spin'
+ $('spin').setAttribute('aria-pressed',String(running))
+ $('spin').title=running?'Stop spin':'Spin canvas'
+ $('material').textContent=mixture().ink?'Quick ink':names[body]+' · '+value('water')+'% water'
+ $('inkNote').hidden=!mixture().ink
+ $('wetOptions').hidden=mixture().ink
+ $('pair').style.background='linear-gradient(100deg,'+secondColor+' 50%,'+color+' 50%)'
+ $('explain').textContent={Blend:'Wet colors mix. On a wall, deeper pools run farther.',Cells:'Pour over wet color to reveal little islands of the layer below.',Bloom:'Drop paint onto a wet pool to push its edges outward.'}[effect]
+ $('special').hidden=!['Push','Swing','Cup'].includes(tool)
+ $('special').textContent=swing?'Stop pour':tool==='Swing'?'Swing ×':tool==='Cup'?'Pour ×':'Push ×'
+ $('special').title=swing?'Stop pour':'Return to Fling'
+ $('spin').classList.toggle('running',running)
+ $('reverse').textContent=direction===1?'Reverse spin':'Forward spin'
+ document.querySelectorAll('[data-surface],[data-medium],[data-tool],[data-effect]').forEach(b=>{
+  const selected=[surface,body,tool,effect].includes(b.dataset.surface||b.dataset.medium||b.dataset.tool||b.dataset.effect)
+  b.classList.toggle('current',selected)
+  b.setAttribute('aria-pressed',String(selected))
+ })
+ $('distName').textContent=surface==='Floor'?'Drop height':'Wall distance'
+ for(const [id,suffix] of Object.entries({pitch:'°',lift:' cm',water:'%',rpm:' rpm',gravity:' g',size:'%',distance:' cm'})){
+  $(id).parentElement.querySelector('output').value=value(id)+suffix
+ }
+ dirty=true
+}
+let toastTimer
+function toast(message){
+ $('toast').textContent=message
+ clearTimeout(toastTimer)
+ toastTimer=setTimeout(()=>$ ('toast').textContent='',2300)
+}
+let db,saveTimer,revision=0
+function schedule(){
+ revision++
+ clearTimeout(saveTimer)
+ saveTimer=setTimeout(saveDraft,550)
+}
+function saveDraft(){
+ if(!db)return
+ const id=++revision
+ const state={inkVersion:1,surface,body,effect,film:film.snapshot(),drops:structuredClone(drops),direction,values:['gravity','size','distance','rpm','water','dry'].map(value)}
+ layer.toBlob(image=>{
+  if(id!==revision||!image)return
+  const tx=db.transaction('draft','readwrite')
+  tx.objectStore('draft').put({...state,image},'current')
+  tx.onerror=()=>toast('Draft save failed. Export a PNG to keep your art.')
+ })
+}
+async function init(){
+ try{
+  db=await new Promise((resolve,reject)=>{
+   const request=indexedDB.open('Flung',1)
+   request.onupgradeneeded=()=>request.result.createObjectStore('draft')
+   request.onsuccess=()=>resolve(request.result)
+   request.onerror=reject
+  })
+  const state=await new Promise((resolve,reject)=>{
+   const q=db.transaction('draft').objectStore('draft').get('current')
+   q.onsuccess=()=>resolve(q.result)
+   q.onerror=reject
+  })
+  if(!state)return
+  const image=await createImageBitmap(state.image)
+  if(past.length||contacts.size){image.close();return}
+  dimensions(image.width,image.height)
+  resize()
+  ctx.drawImage(image,0,0)
+  image.close()
+  setupFilm()
+  surface=state.surface
+  effect=state.effect||'Blend'
+  body=state.body==='Thin'?'Wash':state.body
+  direction=state.direction
+  if(state.film&&state.film.state.length===film.state.length){
+   film.restore(state.film)
+   stainsPending=hasFilm=true
+   drops=state.drops
+  }
+  ;['gravity','size','distance','rpm','water','dry'].forEach((key,i)=>{if(state.values[i]!=null)$(key).value=state.values[i]})
+  if(!state.inkVersion){
+   body='Ink'
+   $('water').value=waterDefaults.Ink
+   $('dry').value=1
+  }
+  sync()
+ }catch{toast('Local drafts unavailable. Export to keep your art.')}
+}
+function point(e){
+ return {...stagePoint(e.clientX,e.clientY),t:e.timeStamp}
+}
+function sample(e,p){
+ const q=point(e)
+ p.screen={x:e.clientX,y:e.clientY}
+ p.samples.push(q)
+ while(p.samples.length>2&&p.samples[1].t<=q.t-95)p.samples.shift()
+ if(p.samples.length>1&&p.samples[0].t<q.t-95){
+  const [a,b]=p.samples
+  const fraction=(q.t-95-a.t)/(b.t-a.t)
+  p.samples[0]={x:a.x+(b.x-a.x)*fraction,y:a.y+(b.y-a.y)*fraction,t:q.t-95}
+ }
+ const first=p.samples[0]
+ const dt=Math.max(12,q.t-first.t)/1000
+ const limit=unit*3300
+ const vx=clamp((q.x-first.x)/dt,-limit,limit)
+ const vy=clamp((q.y-first.y)/dt,-limit,limit)
+ const oldSpeed=Math.hypot(p.vx,p.vy),speed=Math.hypot(vx,vy)
+ if(speed>unit*60&&oldSpeed>unit*60){
+  const turn=(p.vx*vy-p.vy*vx)/(oldSpeed*speed)
+  p.curl=clamp(.8*p.curl+turn,-1,1)
+ }
+ p.snap=clamp(p.snap*.85+(speed-oldSpeed)/(unit*2200),0,1)
+ p.vx=vx;p.vy=vy
+ const length=Math.hypot(q.x-p.x,q.y-p.y)
+ p.pathLength+=length
+ if(p.tool==='Push'&&length){
+  const n=Math.ceil(length/(8*unit))
+  const shift=unrotate((q.x-p.x)/(n*scale),(q.y-p.y)/(n*scale))
+  for(let i=1;i<=n;i++){
+   const at=onPaper({x:p.x+(q.x-p.x)*i/n,y:p.y+(q.y-p.y)*i/n})
+   film.push(at.x/scale,at.y/scale,shift.x,shift.y,Math.hypot(p.vx,p.vy)/scale)
+  }
+ }
+ if(p.tool==='Drip'&&length){
+  const spacing=62*unit*Math.sqrt(p.size)
+  let step=spacing-p.travel
+  for(;step<=length;step+=spacing){
+   emit({...p,x:p.x+(q.x-p.x)*step/length,y:p.y+(q.y-p.y)*step/length})
+   p.timer=.106
+  }
+  p.travel=length+spacing-step
+ }
+ if(p.tool==='Jet'&&length){
+  const distance=Math.hypot(q.x-p.lastJet.x,q.y-p.lastJet.y)
+  if(distance>=4*unit||e.type==='pointerup'){
+   p.x=q.x;p.y=q.y
+   emit(p);p.timer=zoom?1/90:.042
+  }
+ }
+ Object.assign(p,q)
+}
+function showControls(){
+ clearTimeout(hideTimer)
+ document.body.classList.remove('painting')
+}
+$('colors').onclick=()=>{
+ if(document.body.classList.contains('painting'))idleControls()
+}
+function idleControls(){
+ clearTimeout(hideTimer)
+ if(!contacts.size)hideTimer=setTimeout(showControls,5000)
+}
+art.onpointerdown=e=>{
+ if(e.button!==0)return
+ $('panel').hidden=true
+ const q=point(e)
+ const target=onPaper(q)
+ if(!inside(target.x,target.y)&&!(zoom&&tool==='Fling')){toast('Paint inside the artwork');return}
+ if(swing){swing=null;sync();schedule();return}
+ if(!contacts.size)checkpoint()
+ art.setPointerCapture(e.pointerId)
+ prev=performance.now()
+ const p={...q,pointer:e.pointerId,screen:{x:e.clientX,y:e.clientY},zoom,inkSeed:Math.floor(random()*4294967296),pathLength:0,snap:0,curl:0,c:color,second:secondColor,layers:0,tool,recipe:mixture(),travel:0,size:value('size')/100,start:time,samples:[q],timer:tool==='Cup'?.34:tool==='Drip'?.106:tool==='Jet'&&zoom?1/90:.04,vx:0,vy:0}
+ contacts.set(e.pointerId,p)
+ previewUntil=0
+ clearTimeout(hideTimer)
+ if(!running&&!pinned&&!zoom)document.body.classList.add('painting')
+ if(tool!=='Fling')emit(p)
+}
+art.onpointermove=e=>{
+ const p=contacts.get(e.pointerId)
+ if(!p)return
+ const events=e.getCoalescedEvents?.()
+ for(const event of events?.length?events:[e])sample(event,p)
+}
+art.onpointerup=e=>{
+ const p=contacts.get(e.pointerId)
+ if(!p)return
+ sample(e,p)
+ if(p.tool==='Fling'){
+  const d=fling(p)
+  drops.push(d)
+  if(d.recipe.ink)drops.push(...inkFragments(d,unit))
+ }
+ if(p.tool==='Swing'){
+  swing={...swingPath(p),t:0,c:p.c,size:p.size,recipe:p.recipe,phase:Math.atan2(p.vy,p.vx)}
+  sync()
+ }
+ if(p.tool==='Push'&&Math.hypot(p.samples[0].x-p.x,p.samples[0].y-p.y)<3*unit&&p.samples.length<=2){
+  const at=onPaper(p)
+  film.push(at.x/scale,at.y/scale,0,0,0,true)
+ }
+ contacts.delete(e.pointerId)
+ idleControls()
+ schedule()
+}
+art.onpointercancel=art.onlostpointercapture=e=>{
+ if(contacts.delete(e.pointerId)){idleControls();dirty=true;schedule()}
+}
+art.oncontextmenu=e=>e.preventDefault()
+window.onresize=()=>{cancel();resize();origin=null;leanX=leanY=0}
+document.onvisibilitychange=()=>{
+ if(document.hidden){cancel();disableMotion();saveDraft()}
+ prev=performance.now()
+}
+window.onpagehide=saveDraft
+$('undo').onclick=()=>restore(past,future)
+$('redo').onclick=()=>restore(future,past)
+$('clear').onclick=()=>$('confirm').showModal()
+const dialog=document.querySelector('dialog')
+dialog.id='confirm'
+$('cancel').onclick=()=>dialog.close()
+$('erase').onclick=()=>{
+ dialog.close()
+ cancel()
+ checkpoint()
+ ctx.clearRect(0,0,W,H)
+ film.reset();stainsPending=hasFilm=false;swing=null;beginReturn();drops=[];sync()
+ schedule()
+}
+$('save').onclick=()=>{
+ if(drops.length){
+  toast('Waiting for paint to land…')
+  const wait=setInterval(()=>{
+   if(!drops.length){clearInterval(wait);$('toast').textContent='';$('save').click()}
+  },60)
+  return
+ }
+ const image=document.createElement('canvas')
+ image.width=W
+ image.height=H
+ const g=image.getContext('2d')
+ composite(g)
+ image.toBlob(blob=>{
+  if(!blob){toast('Export failed');return}
+  const link=document.createElement('a')
+  link.download='Flung-'+Date.now()+'.png'
+  link.href=URL.createObjectURL(blob)
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ })
+}
+function panel(id,title){
+ const el=$('panel')
+ el.scrollTop=0
+ if(!el.hidden&&$('title').textContent===title){el.hidden=true;return}
+ for(const key of ['settings','mix','help'])$(key).hidden=key!==id
+ $('title').textContent=title
+ el.hidden=false
+ el.scrollTop=0
+}
+$('studio').onclick=()=>panel('settings','Studio')
+$('guide').onclick=()=>panel('help','How to paint')
+$('close').onclick=()=>$('panel').hidden=true
+$('material').onclick=()=>panel('mix','Paint & water')
+$('mixDone').onclick=()=>$('panel').hidden=true
+$('viewMode').onclick=()=>{
+ $('panel').hidden=true
+ if(pinned||running){
+  pinned=false
+  beginReturn()
+  previewUntil=0
+ }else{
+  pinned=true
+  previewUntil=performance.now()+1500
+ }
+ sync()
+}
+$('spin').onclick=()=>{
+ if(running)beginReturn()
+ else{
+  checkpoint()
+  returnTime=0
+  running=true
+ }
+ $('toast').textContent=''
+ $('panel').hidden=true
+ sync()
+ schedule()
+}
+$('reverse').onclick=()=>{direction*=-1;sync();schedule()}
+$('dry').onchange=()=>{sync();schedule()}
+$('cure').onclick=()=>{checkpoint();film.cure();stainsPending=true;dirty=true;schedule();toast('Paint dried')}
+$('special').onclick=()=>{
+ if(swing)swing=null
+ else tool='Fling'
+ sync();schedule()
+}
+for(const b of document.querySelectorAll('[data-tool],[data-surface],[data-medium],[data-effect]')){
+ b.onclick=()=>{
+  if(b.dataset.tool){
+   swing=null
+   tool=b.dataset.tool
+   $('panel').hidden=true
+   toast({Cup:'Tap to pour both colors. Hold for more layers.',Fling:'Hold to load, then flick',Drip:'Swipe for separate drops',Jet:'Sweep a continuous stream',Mist:'Hold to spray',Push:'Slide through wet paint to move it',Swing:'Tap anywhere to start a looping pour. Tap again to stop.'}[tool])
+  }
+  if(b.dataset.surface)surface=b.dataset.surface
+  if(b.dataset.effect)effect=b.dataset.effect
+  if(b.dataset.medium){
+   body=b.dataset.medium
+   if(body==='Ink')$('dry').value=1
+   $('water').value=waterDefaults[body]
+  }
+  sync()
+  schedule()
+ }
+}
+document.querySelectorAll('input[type=range]').forEach(input=>{
+ input.oninput=()=>{
+  if(input.id==='lift')$('distance').value=input.value
+  if(['lift','pitch'].includes(input.id))previewUntil=performance.now()+1100
+  sync();schedule()
+ }
+})
+sync()
+init()
+requestAnimationFrame(frame)
+</script><script>function paintColors(host,initial,apply,pause){
+ const palettes={
+  'Studio spectrum':'171716 434445 75777b aaa9ae d8dadb ffffff 781e3d b21f38 f83142 ff4929 ff897e ffc6b7 913708 d86514 f78a12 ffbb10 ffdf44 fff1ac 124333 247645 13a980 6dbb37 a9df4d d9f7a6 112654 1648e7 0984db 1abada 77dcf4 c1f0ff 471c76 9156df c539c2 fc69ae fea1d7 ffd9f1',
+  'Zorn · portraits':'f9f6eb c49336 df4025 252426',
+  'Split primaries · watercolor':'f6ed30 f9ad13 d72759 ee3921 005e91 343f9d',
+  'Impressionist oils':'fbea32 fdc41a ee4223 a32343 2639a1 359bc5 147863 272526 fffcf4',
+  'Earth pigments':'f1dcbb e9b164 c18e43 c66a35 a44628 943e35 6a432e 724d37 48362a 8f9164 576453 30383b',
+  'Forest & meadow':'102d26 0f5041 207255 58834a 9db852 d2db73 f2e79c d6ae54 9c663b 713f2a 89b5aa d3e7df',
+  'Ocean & sky':'061b35 0e365c 135e90 2779c8 5daced 97d6ff 0a4a58 007f85 04a9a3 5adbc3 a5ede6 e1f7ee',
+  'Sunset':'341b52 643886 994b98 d04f85 f64a61 fc693c ff9355 ffc060 ffe78e ffdabb ebadcc b498d6',
+  'Soft pastels':'f5b9c9 f7d0ae f8e6ad e2ebb7 b4e4cc a1dfdd a6cdf1 c1baf2 d7b7e8 e9b0db d6c3b7 f9efe6',
+  'Electric brights':'ff0048 ff00ac c400ff 632aff 253aff 008eff 00e7ff 00ffc2 38ff45 cbff00 fff200 ff6a00',
+  'Muted neutrals':'211f20 3f3938 6a5f57 9f8e81 cbb9a6 eee0cd 31353f 535867 757f89 9ca5ae cad2d9 f5f6f8',
+  'Ink & graphite':'000000 161616 2d2d2d 464646 5e5e5e 757575 8c8c8c a2a2a2 b9b9b9 d0d0d0 e8e8e8 ffffff'
+ }
+ const labels={
+  'Zorn · portraits':'White|Yellow ochre|Vermilion|Ivory black',
+  'Split primaries · watercolor':'Hansa yellow light|New gamboge|Quinacridone rose|Pyrrol scarlet|Phthalo blue|French ultramarine',
+  'Impressionist oils':'Cadmium yellow light|Cadmium yellow medium|Cadmium red light|Alizarin permanent|Ultramarine blue|Cerulean blue|Viridian|Ivory black|Warm white'
+ }
+ const presets=Object.keys(palettes)
+ const valid=c=>/^#[a-f0-9]{6}$/i.test(c)
+ let active=initial,recent=[],chosen=presets[0],tab='Swatches'
+ try{
+  const saved=JSON.parse(localStorage.getItem('flung-colors-v1'))
+  if(saved&&Array.isArray(saved.recent))recent=saved.recent.filter(valid).slice(0,12)
+  if(presets.includes(saved?.chosen))chosen=saved.chosen
+  if(saved?.tab==='Wheel')tab='Wheel'
+ }catch{}
+ const dialog=document.createElement('dialog')
+ dialog.id='paintPicker'
+ dialog.setAttribute('aria-label','Paint colors')
+ dialog.innerHTML=`
+ <div class="cpTop"><div class="cpSample"></div><div class="cpRead"><b>Paint color</b><input aria-label="Hex color" maxlength="7" autocomplete="off" spellcheck="false"></div><button class="cpCancel" autofocus>Cancel</button><button class="cpUse">Use color</button></div>
+ <div class="cpTabs"><button>Swatches</button><button>Wheel</button></div>
+ <div class="cpPresets"><select aria-label="Choose an artist palette"></select><div class="cpGrid"></div><div class="cpHistory"><b>Recently used</b><div class="cpGrid"></div></div></div>
+ <div class="cpWheel" hidden><div class="cpDisk"><canvas width="720" height="720" aria-label="Color wheel. Drag around for hue and out for stronger color."></canvas><div class="cpMarker"></div></div>
+ <label>Brightness <output></output><input aria-label="Brightness" type="range" min="0" max="100" step=".1"></label>
+ <details><summary>Fine tune</summary><label>Hue <output></output><input aria-label="Hue" type="range" min="0" max="360" step=".1"></label><label>Saturation <output></output><input aria-label="Saturation" type="range" min="0" max="100" step=".1"></label></details></div>`
+ document.body.append(dialog)
+ const get=s=>dialog.querySelector(s)
+ const hex=get('.cpRead input'),use=get('.cpUse'),wheel=get('canvas'),list=get('select')
+ const [light,hue,sat]=dialog.querySelectorAll('input[type=range]')
+ const marker=get('.cpMarker')
+ let h=0,s=0,v=1,current=initial,group=chosen,painted=false
+ const clamp=n=>Math.min(1,Math.max(0,n))
+ function rgb(h,s,v){
+  const channel=n=>{
+   const k=(n+h/60)%6
+   return Math.round(255*v*(1-s*Math.max(0,Math.min(k,4-k,1))))
+  }
+  return [channel(5),channel(3),channel(1)]
+ }
+ function toHex(h,s,v){
+  return '#'+rgb(h,s,v).map(c=>c.toString(16).padStart(2,'0')).join('')
+ }
+ function loadColor(c,editing=false){
+  const [r,g,b]=c.slice(1).match(/../g).map(t=>parseInt(t,16)/255)
+  v=Math.max(r,g,b)
+  const d=v-Math.min(r,g,b)
+  if(d)h=(360+60*(v===r?(g-b)/d:v===g?2+(b-r)/d:4+(r-g)/d))%360
+  s=v?d/v:0
+  update(editing)
+ }
+ function update(editing=false){
+  current=toHex(h,s,v)
+  if(!editing)hex.value=current.toUpperCase()
+  hex.removeAttribute('aria-invalid')
+  use.disabled=false
+  get('.cpSample').style.background=current
+  const match=[...get('.cpGrid').children].find(b=>b.dataset.color===current)
+  get('.cpRead b').textContent=match?.dataset.name||'Paint color'
+  marker.style.left=(50+50*s*Math.cos(h*Math.PI/180))+'%'
+  marker.style.top=(50+50*s*Math.sin(h*Math.PI/180))+'%'
+  marker.style.background=current
+  wheel.style.filter='brightness('+v+')'
+  light.value=v*100;hue.value=h;sat.value=s*100
+  light.style.background='linear-gradient(to right,black,'+toHex(h,s,1)+')'
+  sat.style.background='linear-gradient(to right,white,'+toHex(h,1,1)+')'
+  for(const input of [light,hue,sat])input.previousElementSibling.textContent=Number(input.value)+(input===hue?'°':'%')
+  for(const b of dialog.querySelectorAll('[data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===current))
+ }
+ function disk(){
+  if(painted)return
+  const g=wheel.getContext('2d'),n=wheel.width
+  const data=g.createImageData(n,n)
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const u=(x+.5)*2/n-1,t=(y+.5)*2/n-1
+   const angle=(Math.atan2(t,u)*180/Math.PI+360)%360
+   const c=rgb(angle,Math.min(1,Math.hypot(u,t)),1)
+   const i=4*(y*n+x)
+   data.data[i]=c[0];data.data[i+1]=c[1];data.data[i+2]=c[2];data.data[i+3]=255
+  }
+  g.putImageData(data,0,0);painted=true
+ }
+ let pointer=null
+ function drag(e){
+  if(e.pointerId!==pointer)return
+  const r=wheel.getBoundingClientRect()
+  const x=(e.clientX-r.left)*2/r.width-1,y=(e.clientY-r.top)*2/r.height-1
+  s=clamp(Math.hypot(x,y))
+  if(s<.018)s=0
+  else h=(Math.atan2(y,x)*180/Math.PI+360)%360
+  if(v===0)v=1
+  update()
+ }
+ wheel.onpointerdown=e=>{
+  if(pointer!==null||e.button!==0)return
+  pointer=e.pointerId;wheel.setPointerCapture(pointer);drag(e)
+ }
+ wheel.onpointermove=drag
+ wheel.onpointerup=wheel.onpointercancel=wheel.onlostpointercapture=e=>{
+  if(e.pointerId===pointer)pointer=null
+ }
+ light.oninput=()=>{v=Number(light.value)/100;update()}
+ hue.oninput=()=>{h=Number(hue.value);update()}
+ sat.oninput=()=>{s=Number(sat.value)/100;update()}
+ hex.oninput=()=>{
+  const value='#'+hex.value.trim().replace(/^#/,'')
+  if(valid(value))loadColor(value,true)
+  else{hex.setAttribute('aria-invalid','true');use.disabled=true}
+ }
+ hex.onfocus=()=>hex.select()
+ hex.onkeydown=e=>{if(e.key==='Enter'&&!use.disabled)use.click()}
+ function swatch(c,name,action){
+  const b=document.createElement('button')
+  b.style.setProperty('--c',c)
+  b.dataset.color=c
+  if(name)b.dataset.name=name
+  b.title=name||c.toUpperCase()
+  b.setAttribute('aria-label',b.title)
+  b.onclick=action
+  return b
+ }
+ function paletteGrid(){
+  const names=labels[group]?.split('|')
+  const colors=palettes[group].split(' ').map(c=>'#'+c)
+  get('.cpGrid').replaceChildren(...colors.map((c,i)=>swatch(c,names?.[i],()=>loadColor(c))))
+  get('.cpHistory').hidden=!recent.length
+  get('.cpHistory .cpGrid').replaceChildren(...recent.slice(0,6).map(c=>swatch(c,null,()=>loadColor(c))))
+  update()
+ }
+ for(const name of presets)list.add(new Option(name,name))
+ list.onchange=()=>{group=list.value;paletteGrid()}
+ function switchTo(name){
+  tab=name
+  get('.cpPresets').hidden=tab==='Wheel'
+  get('.cpWheel').hidden=tab!=='Wheel'
+  if(tab==='Wheel')disk()
+  for(const b of dialog.querySelectorAll('.cpTabs button'))b.setAttribute('aria-pressed',String(b.textContent===tab))
+ }
+ for(const b of dialog.querySelectorAll('.cpTabs button'))b.onclick=()=>switchTo(b.textContent)
+ function open(){
+  pause()
+  group=chosen;list.value=chosen
+  paletteGrid();loadColor(active);switchTo(tab)
+  dialog.showModal();dialog.scrollTop=0
+  get('.cpCancel').focus({preventScroll:true})
+ }
+ function commit(c){
+  active=c
+  recent=[c,...recent.filter(x=>x!==c)].slice(0,12)
+  try{localStorage.setItem('flung-colors-v1',JSON.stringify({recent,chosen,tab}))}catch{}
+  apply(c)
+  bar()
+ }
+ function bar(){
+  const defaults=chosen===presets[0]?[initial,'#1648e7','#ffbb10','#13a980','#171716','#fc69ae']:palettes[chosen].split(' ').map(c=>'#'+c)
+  const set=[...new Set([...defaults,...recent])]
+  const openBtn=document.createElement('button')
+  openBtn.className='cpOpen'
+  openBtn.textContent='Colors'
+  openBtn.setAttribute('aria-haspopup','dialog')
+  openBtn.onclick=open
+  const slots=window.innerWidth<360?4:window.innerWidth<480?5:6
+  const visible=set.slice(0,slots)
+  if(!visible.includes(active))visible.splice(slots-1,1,active)
+  const buttons=visible.map(c=>{
+   const b=swatch(c,null,()=>commit(c))
+   b.setAttribute('aria-pressed',String(c===active))
+   return b
+  })
+  host.replaceChildren(...buttons,openBtn)
+ }
+ get('.cpCancel').onclick=()=>dialog.close()
+ use.onclick=()=>{chosen=group;commit(current);dialog.close()}
+ host.classList.add('cpBar')
+ window.addEventListener('resize',bar)
+ bar()
+}
+</script><script>
+paintColors($('colors'),color,c=>{if(c!==color)secondColor=color;color=c;sync()},()=>{$('panel').hidden=true;cancel()})
+</script></body></html>
