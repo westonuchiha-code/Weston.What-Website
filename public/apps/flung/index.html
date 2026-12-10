@@ -102,6 +102,9 @@ body.painting #colors.cpBar button[data-color]{width:44px;height:44px;min-height
 body.painting #colors.cpBar button[data-color]:before{width:21px;height:21px;opacity:.43;box-shadow:0 0 0 1px #fff9,inset 0 0 0 1px #0004}
 body.painting #colors.cpBar button[aria-pressed=true]:before{opacity:.75;outline:1.5px solid #202020;outline-offset:2px;box-shadow:0 0 0 4px #fffb}
 body.painting #colors.cpBar button:active:before{opacity:1;transform:scale(1.16)}
+#restoreMenu{display:none;position:fixed;z-index:10;top:max(14px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));min-height:46px;padding:0 15px;gap:7px;font-size:15px;color:white;background:rgba(25,25,28,.82);border:1px solid #ffffff82;box-shadow:0 2px 9px #0002}
+body.painting #restoreMenu{display:inline-flex}
+#restoreMenu svg{width:18px;height:18px}
 </style>
 <style>#paintPicker,#paintPicker *,.cpBar,.cpBar *{box-sizing:border-box}
 #paintPicker{color:#202123;background:#fff;width:min(412px,96vw);max-width:96vw;max-height:94dvh;border:0;border-radius:24px;padding:0 16px 20px;font:16px system-ui;box-shadow:0 15px 65px #15151530;overscroll-behavior:contain;overflow:auto}
@@ -144,8 +147,17 @@ body.painting #colors.cpBar button:active:before{opacity:1;transform:scale(1.16)
 @media(max-height:500px) and (orientation:landscape){#paintPicker{width:min(94vw,650px)}#paintPicker .cpWheel{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:15px}#paintPicker .cpDisk{grid-row:1/3;width:min(90%,49dvh)}#paintPicker .cpTop{padding:7px 0}.cpGrid{grid-template-columns:repeat(9,1fr)}section.cpBar{flex-wrap:wrap}}
 
 #colors.cpBar button[data-color]{display:flex;align-items:center;justify-content:center}
+.cpLabel,.cpHint{display:block;font-size:14px;font-weight:600}
+#paintPicker .cpLabel select{margin:5px 0 10px}
+#paintPicker .cpSlots{margin:1px 0 12px;display:flex;justify-content:center;gap:2px;background:#f5f4f1;border-radius:18px;padding:3px}
+#paintPicker .cpSlots button{max-width:54px}
+@media(max-width:405px){
+ #colors.cpBar button[data-color]:before{width:clamp(24px,7vw,29px);height:clamp(24px,7vw,29px)}
+ #colors.cpBar button.cpOpen{padding:0 5px;gap:4px;font-size:14px}
+}
 </style></head><body>
 <canvas id="art" aria-label="Painting surface" tabindex="0"></canvas>
+<button id="restoreMenu" type="button" aria-label="Show painting menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
 <header><strong><canvas id="logo" width="100" height="100"></canvas>Flung</strong>
 <div class="row"><div class="pill"><button id="undo" aria-label="Undo" data-icon="undo"></button><button id="redo" aria-label="Redo" data-icon="redo"></button><i></i><button id="clear" aria-label="Clear canvas" data-icon="trash"></button></div><button id="save" aria-label="Export PNG" data-icon="save"><span>Export</span></button></div></header>
 <div id="materialBar"><button id="material">Quick ink</button><button id="viewMode">3D view</button><button id="special" hidden></button></div>
@@ -1499,6 +1511,7 @@ function showControls(){
  clearTimeout(hideTimer)
  document.body.classList.remove('painting')
 }
+$('restoreMenu').onclick=showControls
 $('colors').onclick=()=>{
  if(document.body.classList.contains('painting'))idleControls()
 }
@@ -1700,13 +1713,31 @@ requestAnimationFrame(frame)
   if(presets.includes(saved?.chosen))chosen=saved.chosen
   if(saved?.tab==='Wheel')tab='Wheel'
  }catch{}
+ const mine='My palette'
+ function preset(name){
+  const all=palettes[name].split(' ').map(c=>'#'+c)
+  if(name===presets[0])return [initial,'#1648e7','#ffbb10','#13a980','#171716','#fc69ae']
+  return all.length<=6?all:Array.from({length:6},(_,i)=>all[Math.round(i*(all.length-1)/5)])
+ }
+ let custom=preset(presets[0]),index=0,target=0,draft=[],edited=false
+ try{
+  const saved=JSON.parse(localStorage.getItem('flung-colors-v1'))
+  if(Array.isArray(saved?.custom)&&saved.custom.length>=4&&saved.custom.length<=6&&saved.custom.every(valid))custom=saved.custom
+  if(saved?.chosen===mine)chosen=mine
+  if(Number.isInteger(saved?.index)&&saved.index>=0)index=saved.index
+ }catch{}
+ const row=()=>chosen===mine?custom:preset(chosen)
+ if(index>=row().length)index=0
+ active=row()[index]
  const dialog=document.createElement('dialog')
  dialog.id='paintPicker'
  dialog.setAttribute('aria-label','Paint colors')
  dialog.innerHTML=`
- <div class="cpTop"><div class="cpSample"></div><div class="cpRead"><b>Paint color</b><input aria-label="Hex color" maxlength="7" autocomplete="off" spellcheck="false"></div><button class="cpCancel" autofocus>Cancel</button><button class="cpUse">Use color</button></div>
+ <div class="cpTop"><div class="cpSample"></div><div class="cpRead"><b>Paint color</b><input aria-label="Hex color" maxlength="7" autocomplete="off" spellcheck="false"></div><button class="cpCancel" autofocus>Cancel</button><button class="cpUse">Done</button></div>
+ <label class="cpLabel">Bottom palette<select aria-label="Bottom palette"></select></label>
+ <div class="cpHint">Tap a dot to edit its color</div><div class="cpGrid cpSlots"></div>
  <div class="cpTabs"><button>Swatches</button><button>Wheel</button></div>
- <div class="cpPresets"><select aria-label="Choose an artist palette"></select><div class="cpGrid"></div><div class="cpHistory"><b>Recently used</b><div class="cpGrid"></div></div></div>
+ <div class="cpPresets"><div class="cpGrid cpChoices"></div><div class="cpHistory"><b>Recently used</b><div class="cpGrid"></div></div></div>
  <div class="cpWheel" hidden><div class="cpDisk"><canvas width="720" height="720" aria-label="Color wheel. Drag around for hue and out for stronger color."></canvas><div class="cpMarker"></div></div>
  <label>Brightness <output></output><input aria-label="Brightness" type="range" min="0" max="100" step=".1"></label>
  <details><summary>Fine tune</summary><label>Hue <output></output><input aria-label="Hue" type="range" min="0" max="360" step=".1"></label><label>Saturation <output></output><input aria-label="Saturation" type="range" min="0" max="100" step=".1"></label></details></div>`
@@ -1736,12 +1767,16 @@ requestAnimationFrame(frame)
   update(editing)
  }
  function update(editing=false){
+  if(draft.length&&useEdit){
+   draft[target]=toHex(h,s,v)
+   edited=true
+  }
   current=toHex(h,s,v)
   if(!editing)hex.value=current.toUpperCase()
   hex.removeAttribute('aria-invalid')
   use.disabled=false
   get('.cpSample').style.background=current
-  const match=[...get('.cpGrid').children].find(b=>b.dataset.color===current)
+  const match=[...get('.cpChoices').children].find(b=>b.dataset.color===current)
   get('.cpRead b').textContent=match?.dataset.name||'Paint color'
   marker.style.left=(50+50*s*Math.cos(h*Math.PI/180))+'%'
   marker.style.top=(50+50*s*Math.sin(h*Math.PI/180))+'%'
@@ -1751,7 +1786,31 @@ requestAnimationFrame(frame)
   light.style.background='linear-gradient(to right,black,'+toHex(h,s,1)+')'
   sat.style.background='linear-gradient(to right,white,'+toHex(h,1,1)+')'
   for(const input of [light,hue,sat])input.previousElementSibling.textContent=Number(input.value)+(input===hue?'°':'%')
-  for(const b of dialog.querySelectorAll('[data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===current))
+  for(const b of dialog.querySelectorAll('.cpPresets [data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===current))
+  if(draft.length){
+   if(!useEdit)slots()
+   else{
+    const b=get('.cpSlots').children[target]
+    b.dataset.color=current
+    b.style.setProperty('--c',current)
+    b.title='Edit color '+(target+1)+' '+current
+    b.setAttribute('aria-label',b.title)
+   }
+  }
+ }
+ let useEdit=false
+ function slots(){
+  get('.cpSlots').replaceChildren(...draft.map((c,i)=>{
+   const b=swatch(c,'Edit color '+(i+1)+' '+c,()=>selectSlot(i))
+   b.setAttribute('aria-pressed',String(i===target))
+   return b
+  }))
+ }
+ function selectSlot(i){
+  target=i
+  useEdit=false
+  loadColor(draft[i])
+  useEdit=true
  }
  function disk(){
   if(painted)return
@@ -1806,15 +1865,22 @@ requestAnimationFrame(frame)
   return b
  }
  function paletteGrid(){
-  const names=labels[group]?.split('|')
-  const colors=palettes[group].split(' ').map(c=>'#'+c)
-  get('.cpGrid').replaceChildren(...colors.map((c,i)=>swatch(c,names?.[i],()=>loadColor(c))))
+  const source=group===mine?presets[0]:group
+  const names=labels[source]?.split('|')
+  const colors=palettes[source].split(' ').map(c=>'#'+c)
+  get('.cpChoices').replaceChildren(...colors.map((c,i)=>swatch(c,names?.[i],()=>loadColor(c))))
   get('.cpHistory').hidden=!recent.length
   get('.cpHistory .cpGrid').replaceChildren(...recent.slice(0,6).map(c=>swatch(c,null,()=>loadColor(c))))
   update()
  }
- for(const name of presets)list.add(new Option(name,name))
- list.onchange=()=>{group=list.value;paletteGrid()}
+ for(const name of [mine,...presets])list.add(new Option(name,name))
+ function preview(name,i){
+  group=name;list.value=name
+  draft=name===mine?custom.slice():preset(name)
+  edited=false;useEdit=false;target=i
+  paletteGrid();selectSlot(i)
+ }
+ list.onchange=()=>preview(list.value,0)
  function switchTo(name){
   tab=name
   get('.cpPresets').hidden=tab==='Wheel'
@@ -1825,40 +1891,38 @@ requestAnimationFrame(frame)
  for(const b of dialog.querySelectorAll('.cpTabs button'))b.onclick=()=>switchTo(b.textContent)
  function open(){
   pause()
-  group=chosen;list.value=chosen
-  paletteGrid();loadColor(active);switchTo(tab)
+  preview(chosen,index);switchTo(tab)
   dialog.showModal();dialog.scrollTop=0
   get('.cpCancel').focus({preventScroll:true})
  }
  function commit(c){
   active=c
   recent=[c,...recent.filter(x=>x!==c)].slice(0,12)
-  try{localStorage.setItem('flung-colors-v1',JSON.stringify({recent,chosen,tab}))}catch{}
+  try{localStorage.setItem('flung-colors-v1',JSON.stringify({recent,chosen,tab,custom,index}))}catch{}
   apply(c)
   bar()
  }
  function bar(){
-  const defaults=chosen===presets[0]?[initial,'#1648e7','#ffbb10','#13a980','#171716','#fc69ae']:palettes[chosen].split(' ').map(c=>'#'+c)
-  const set=[...new Set([...defaults,...recent])]
   const openBtn=document.createElement('button')
   openBtn.className='cpOpen'
   openBtn.textContent='Colors'
   openBtn.setAttribute('aria-haspopup','dialog')
   openBtn.onclick=open
-  const slots=window.innerWidth<360?4:window.innerWidth<480?5:6
-  const visible=set.slice(0,slots)
-  if(!visible.includes(active))visible.splice(slots-1,1,active)
-  const buttons=visible.map(c=>{
-   const b=swatch(c,null,()=>commit(c))
-   b.setAttribute('aria-pressed',String(c===active))
+  const buttons=row().map((c,i)=>{
+   const b=swatch(c,'Color '+(i+1)+' '+c,()=>{index=i;commit(c)})
+   b.setAttribute('aria-pressed',String(i===index))
    return b
   })
   host.replaceChildren(...buttons,openBtn)
  }
  get('.cpCancel').onclick=()=>dialog.close()
- use.onclick=()=>{chosen=group;commit(current);dialog.close()}
+ use.onclick=()=>{if(use.disabled)return
+  chosen=edited?mine:group
+  if(edited)custom=draft.slice()
+  index=target
+  commit(draft[index]);dialog.close()}
  host.classList.add('cpBar')
- window.addEventListener('resize',bar)
+ if(active!==initial)apply(active)
  bar()
 }
 </script><script>
